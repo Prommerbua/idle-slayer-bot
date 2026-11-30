@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 
+from idle_runner.minigames import bonus_stage1
 from idle_runner.minigames.bonus_stage import bonus_stage
 
 from idle_runner.minigames.bonus_stage1 import (BS1_SECTIONS, PIT_ROWS, PRESS_OFFSET_MS, SYNC_TIMEOUT_MS, play_presses,
@@ -251,6 +252,23 @@ def test_a_second_failure_closes_the_fail_screen(game, fake, event_names) -> Non
     assert "BonusStage1 Failed" in event_names()
     assert [s for s, _ in course.syncs] == [1, 2, 2]
     assert course.back <= fake.t < course.back + 1000
+
+
+def test_a_fail_screen_gone_before_it_is_closed_still_ends_the_stage_in_the_log(game, fake, events,
+                                                                                monkeypatch) -> None:
+    course = Course(fake, falls=(2, 2))
+    real_stage_fail = bonus_stage1.stage_fail
+
+    def gone_first(g, n: int) -> bool:  # the stage's timer ran out just as the bot went to close it
+        course.fail_at, course.back = float("inf"), fake.t
+        return real_stage_fail(g, n)
+
+    monkeypatch.setattr(bonus_stage1, "stage_fail", gone_first)
+
+    bonus_stage(game, skip=False)
+
+    ends = [record for record in events() if record["event"] in ("BonusStage1 Over", "BonusStage1 Failed")]
+    assert ends == [{"ts": ends[0]["ts"], "event": "BonusStage1 Over", "section": 2}]
 
 
 def test_bonus_stage_1_is_still_skipped_with_the_setting_on(game, fake, event_names) -> None:

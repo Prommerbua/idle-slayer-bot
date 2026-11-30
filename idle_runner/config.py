@@ -36,7 +36,7 @@ class Settings:
     no_lockpicking: bool = True
     no_reinforced_crystal_saver: bool = False
     perfect_chest_hunt: bool = False
-    # Bonus Stages 2 and 3 and Ascending Heights: presses act 10-20 ms shorter than sent (porting plan, section 3)
+    # Bonus Stages 1-3 and Ascending Heights: presses act 10-20 ms shorter than sent (porting plan, section 3)
     extra_hold_ms: int = 15
     # [minions]: the Divinities that make missions faster, so the bot knows when each minion is back
     work_benefits: bool = False

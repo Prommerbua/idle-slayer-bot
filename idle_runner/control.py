@@ -22,7 +22,8 @@ The pieces:
   `activity.apply`. A new thing the bot reports (pause state, ascension estimate, ...) is
   an event plus a `Session` field and a branch in `apply`; it then reaches every window through `Status.run`
   and `Event.run`.
-- Settings: `config.toml`, validated as the bot validates it, saved only when changed.
+- Settings: `config.toml`, validated as the bot validates it, saved only when changed. For `tree_order`: every
+  Ascension Tree node (`NODES`, name -> node with its cost) and the bot's default order (`RECOMMENDED_ORDER`).
 
 Texts for people are the window's job: this module returns states and records, not sentences.
 """
@@ -45,6 +46,7 @@ from idle_runner.process import self_command
 from idle_runner.state import state_path, update_state
 from idle_runner.stats import summarize
 from idle_runner.activity import EventTail, Session, apply
+from idle_runner.tree_nodes import NODES, RECOMMENDED_ORDER  # noqa: F401 (part of the interface: tree_order)
 
 GAME_SIZE = (1280, 720)  # the only window size the bot plays at
 PROBE_SECONDS = 2  # how often `poll` looks for the game window while the bot is stopped

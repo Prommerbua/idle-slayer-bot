@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 import idle_runner.control as control_module
+from idle_runner.activity import AscensionEstimate
 from idle_runner.control import BotControl
 
 
@@ -58,10 +59,10 @@ def imports(path: Path) -> set[str]:
 
 
 def test_the_window_reaches_the_bot_only_through_the_interface() -> None:
-    # Besides the interface, the window may use the package's names and static game data, the Windows DPI call,
-    # the run model the interface reports with (activity.py, toolkit-free) and its own modules, in every toolkit.
-    allowed = {"idle_runner", "idle_runner.control", "idle_runner.activity", "idle_runner.tree_nodes",
-               "idle_runner.win32"}
+    # Besides the interface, the window may use the package's names, the run model the interface reports with
+    # (activity.py, toolkit-free) and its own modules, in every toolkit. Game data (the tree's nodes) comes
+    # through the interface too.
+    allowed = {"idle_runner", "idle_runner.control", "idle_runner.activity"}
     used = {(path.relative_to(UI).as_posix(), module) for path in UI.rglob("*.py") for module in imports(path)
             if module.startswith("idle_runner")}
 
@@ -194,13 +195,12 @@ def test_the_status_carries_the_ascension_estimate(tmp_path, fake_bot, monkeypat
     monkeypatch.chdir(tmp_path)
     control = control_with(tmp_path)
     control.start()
-    text = "Ascension: 6.4% now -> 10% in ~21 min (~15:25), +0.18%/min"
     write_events(tmp_path / "logs" / "events.jsonl", {"ts": 1.0, "event": "Bot started"},
-                 {"ts": 2.0, "event": "Ascension estimate", "text": text})
+                 {"ts": 2.0, "event": "Ascension estimate", "percent": 6.4, "target": 10, "rate": 0.18, "minutes": 20.6, "eta": "15:25"})
 
     control.poll()
 
-    assert control.status().run.estimate == text
+    assert control.status().run.estimate == AscensionEstimate(6.4, 10, 0.18, 20.6, "15:25")
 
 
 def test_settings_saved_while_running_wait_for_a_restart(tmp_path, fake_bot) -> None:

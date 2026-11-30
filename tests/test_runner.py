@@ -1,3 +1,4 @@
+import re
 import signal
 import time
 from pathlib import Path
@@ -993,11 +994,33 @@ def test_each_ascend_bonus_reading_logs_the_ascension_estimate(game, fake, jumpe
     fake.t += 10 * 60_000  # the next reading ~10 minutes later (the start's other checks take some fake time)
     runner.tick()
 
-    estimates = [record for record in events() if record["event"] == "Ascension estimate"]
-    assert estimates[0]["text"] == "Ascension: 4.6% now -> 10%, too few readings for an estimate"
-    assert estimates[1]["text"].startswith("Ascension: 6.4% now -> 10% in ~20 min (~")
-    assert estimates[1]["text"].endswith("), +0.18%/min")
-    assert estimates[1]["minutes"] == pytest.approx(20, abs=0.5)
+    first, second = [record for record in events() if record["event"] == "Ascension estimate"]
+    assert (first["percent"], first["target"], first["rate"], first["minutes"], first["eta"]) == (
+        4.6, 10, None, None, None)
+    assert (second["percent"], second["target"]) == (6.4, 10)
+    assert second["rate"] == pytest.approx(0.18, abs=0.005)
+    assert second["minutes"] == pytest.approx(20, abs=0.5)
+    assert re.fullmatch(r"\d\d:\d\d", second["eta"])  # the clock time it is reached at, as the window shows it
+    assert "text" not in second  # the window words it (ADR 0001)
+
+
+def test_the_ascension_estimate_uses_the_current_target(game, fake, jumper, events, monkeypatch) -> None:
+    settings = replace(Settings(), auto_ascend=True, auto_ascend_minutes=600, auto_ascend_percent=10,
+                       ascend_bonus_sample_minutes=1)
+    runner = Runner(game, settings, jumper)
+    readings = iter([4.6, 5.0, 5.4])
+    monkeypatch.setattr(runner.shop, "sample_ascend_bonus", lambda keep_open_at=None: next(readings))
+    fake.t += 7_000
+    runner.tick()
+    runner.s = replace(settings, auto_ascend_percent=30)
+    fake.t += 2 * 60_000
+    runner.tick()
+    runner.s = replace(settings, auto_ascend=False)
+    fake.t += 2 * 60_000
+    runner.tick()
+
+    targets = [record["target"] for record in events() if record["event"] == "Ascension estimate"]
+    assert targets == [10, 30, None]
 
 
 def test_the_ascension_estimate_starts_over_after_the_bot_ascends(game, fake, jumper, events, monkeypatch) -> None:
@@ -1011,8 +1034,8 @@ def test_the_ascension_estimate_starts_over_after_the_bot_ascends(game, fake, ju
         fake.t += 2 * 60_000
         runner.tick()
 
-    texts = [record["text"] for record in events() if record["event"] == "Ascension estimate"]
-    assert texts[-1] == "Ascension: 10.2% now -> 10%, too few readings for an estimate"
+    last = [record for record in events() if record["event"] == "Ascension estimate"][-1]
+    assert (last["percent"], last["rate"]) == (10.2, None)  # too few readings since the ascension
 
 
 def two_jumps(g: Game) -> list[float]:

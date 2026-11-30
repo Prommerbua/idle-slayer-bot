@@ -10,47 +10,40 @@ from pathlib import Path
 
 from idle_runner.blackbox import ANOMALIES
 
-# The events that start a minigame (grep 'event("Start' idle_runner/minigames), and the name shown for each.
+# The events that start a minigame (grep 'event("Start' idle_runner/minigames), and the routine that plays it
+# (Game.routine's name; the window names both, see ui/activity.py).
 MINIGAMES = {
-    "Start of BonusStage": "Bonus Stage",
-    "Chesthunt Started": "Chest Hunt",
-    "Start of BossFight Knight": "Knight boss fight",
-    "Start of BossFight Victor": "Victor boss fight",
-    "Start of Ascending Heights": "Ascending Heights",
-}
-# What the dashboard says the bot is doing while one of its routines runs (Game.routine's names), in English: the
-# window shows it through i18n.t. The
-# Megahorde's rage has none: it lasts 11 ms and fires ~45 times in 2 s at a Megahorde.
-DOING = {
-    "check_game_settings": "Checking the game's settings",
-    "buy_tree": "Checking the Ascension Tree",
-    "send_minions": "Checking the minions",
-    "auto_upgrade": "Buying upgrades and equipment",
-    "claim_quests": "Claiming quests",
-    "ascend_bonus_sample": "Reading the ascension bonus",
-    "auto_ascend": "Ascending",
-    "circle_portals": "Taking a portal",
-    "bonus_stage": f"Playing {MINIGAMES['Start of BonusStage']}",
-    "chest_hunt": f"Playing {MINIGAMES['Chesthunt Started']}",
-    "boss_knight": f"Playing {MINIGAMES['Start of BossFight Knight']}",
-    "boss_victor": f"Playing {MINIGAMES['Start of BossFight Victor']}",
-    "ascending_heights": f"Playing {MINIGAMES['Start of Ascending Heights']}",
+    "Start of BonusStage": "bonus_stage",
+    "Chesthunt Started": "chest_hunt",
+    "Start of BossFight Knight": "boss_knight",
+    "Start of BossFight Victor": "boss_victor",
+    "Start of Ascending Heights": "ascending_heights",
 }
 # Shown as problems when they carry one of these fields: "Sync timeout: BonusStage2-s1".
 DETAIL_FIELDS = ("where", "node", "reason", "setting")
+
+
+@dataclass(frozen=True)
+class AscensionEstimate:
+    """The latest "Ascension estimate" event (runner.log_estimate): the bonus now and when it reaches the target."""
+    percent: float  # the newest ascension bonus reading
+    target: float | None  # the bonus the bot ascends at; None when it doesn't ascend by percentage
+    rate: float | None  # % per minute; None: too few readings yet
+    minutes: float | None  # until the target; None without a target or growth
+    eta: str | None  # the clock time the target is reached at ("15:25"), with `minutes`
 
 
 @dataclass
 class Session:
     state: str = "stopped"  # "stopped" | "running" | "paused" | "game lost"
     detail: str = ""  # why it is paused
-    doing: str = ""  # the routine running now, as DOING names it
+    doing: str = ""  # the routine running now (Game.routine's name)
     started_ts: float | None = None
     upgrades: int = 0
     equipment: int = 0
     ascensions: int = 0
     last_bonus: float | None = None
-    estimate: str = ""  # the latest "Ascension estimate" line, until the next ascension
+    estimate: AscensionEstimate | None = None  # the latest one, until the next ascension
     tree_nodes: int = 0
     minigames: int = 0
     boxes: int = 0
@@ -78,7 +71,7 @@ def apply(session: Session, record: dict) -> None:
     elif name in ("Bot stopped", "Bot stopped after repeated errors"):
         session.state, session.detail, session.doing = "stopped", "", ""
     elif name == "routine_start":
-        session.doing = DOING.get(record.get("name", ""), "")
+        session.doing = record.get("name", "")
     elif name in ("routine_end", "routine_abort", "tick_crash"):  # a routine that crashes logs no end
         session.doing = ""
     elif name == "AutoUpgrade Done":
@@ -86,9 +79,10 @@ def apply(session: Session, record: dict) -> None:
         session.equipment += record.get("equipment", 0)
     elif name == "Ascended":
         session.ascensions += 1
-        session.estimate = ""
+        session.estimate = None
     elif name == "Ascension estimate":
-        session.estimate = record.get("text", "")
+        session.estimate = AscensionEstimate(record.get("percent", 0.0), record.get("target"), record.get("rate"),
+                                             record.get("minutes"), record.get("eta"))
     elif name == "Ascend bonus":
         session.last_bonus = record.get("percent")
     elif name == "Tree node bought":

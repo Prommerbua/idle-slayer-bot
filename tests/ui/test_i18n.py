@@ -10,9 +10,8 @@ import pytest
 from idle_runner.blackbox import ANOMALIES
 from idle_runner.config import Settings, check_ranges
 from idle_runner.game_settings import SETTINGS
-from idle_runner.activity import DOING, MINIGAMES
 from idle_runner.ui import i18n
-from idle_runner.ui.activity import FILTERS
+from idle_runner.ui.activity import DOING, FILTERS, MINIGAME_NAMES
 from idle_runner.ui.fields import CARDS, FIELDS
 from idle_runner.ui.i18n import SPANISH, set_language, system_language, t
 from idle_runner.ui.qt import dashboard, help_page, tree_page
@@ -66,7 +65,7 @@ def shown_texts() -> set[str]:
     texts |= {unit for field in FIELDS.values() for unit in [field.unit] if unit.isalpha() and unit != "ms"}
     texts |= set(CARDS) | {page.name for page in Page.__subclasses__()} | set(FILTERS) | set(dashboard.STATS)
     texts |= {help_page.SETUP, help_page.SAFETY} | {text for text, _ in help_page.link_list()}
-    texts |= set(DOING.values()) | set(MINIGAMES.values()) | set(ANOMALIES) | set(SETTINGS)
+    texts |= set(DOING.values()) | set(MINIGAME_NAMES.values()) | set(ANOMALIES) | set(SETTINGS)
     texts |= set(tree_page.ORDER_COLUMNS + tree_page.REST_COLUMNS) - {"#"}
     try:  # every range rule broken at once: each message on its own
         check_ranges(Path("config.toml"), replace(Settings(), jump_interval_ms=-1, circle_portals_count=0,

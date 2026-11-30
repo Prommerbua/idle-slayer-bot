@@ -1,5 +1,5 @@
-"""The activity feed's texts: `describe` words one event of the run (idle_runner/activity.py) in the window's
-language. No UI toolkit here, so every window can use it.
+"""The run's texts: `describe` words one event of the run (idle_runner/activity.py) in the window's language for
+the activity feed, `doing_text` the routine running now. No UI toolkit here, so every window can use it.
 """
 from idle_runner.activity import ANOMALIES, DETAIL_FIELDS, MINIGAMES, Session
 from idle_runner.ui.i18n import node_name, t
@@ -7,6 +7,31 @@ from idle_runner.ui.i18n import node_name, t
 # The activity feed's filters: the kinds of `describe` each one shows (None: all of them).
 FILTERS = {"Everything": None, "Purchases": {"buy", "quest", "tree"}, "Ascensions": {"ascend"},
            "Minigames": {"minigame", "box"}, "Problems": {"problem"}}
+# Each minigame's name, by the routine that plays it (activity.MINIGAMES), in English: shown through t.
+MINIGAME_NAMES = {
+    "bonus_stage": "Bonus Stage",
+    "chest_hunt": "Chest Hunt",
+    "boss_knight": "Knight boss fight",
+    "boss_victor": "Victor boss fight",
+    "ascending_heights": "Ascending Heights",
+}
+# What the dashboard says the bot is doing while one of its routines runs (Game.routine's names), in English: shown
+# through t. The Megahorde's rage has none: it lasts 11 ms and fires ~45 times in 2 s at a Megahorde.
+DOING = {
+    "check_game_settings": "Checking the game's settings",
+    "buy_tree": "Checking the Ascension Tree",
+    "send_minions": "Checking the minions",
+    "auto_upgrade": "Buying upgrades and equipment",
+    "claim_quests": "Claiming quests",
+    "ascend_bonus_sample": "Reading the ascension bonus",
+    "auto_ascend": "Ascending",
+    "circle_portals": "Taking a portal",
+} | {routine: f"Playing {name}" for routine, name in MINIGAME_NAMES.items()}
+
+
+def doing_text(routine: str) -> str:
+    """What the bot is doing while `routine` (Session.doing) runs, in the window's language; "" for none."""
+    return t(DOING[routine]) if routine in DOING else ""
 
 
 def describe(record: dict, session: Session | None = None) -> tuple[str, str] | None:
@@ -35,7 +60,7 @@ def describe(record: dict, session: Session | None = None) -> tuple[str, str] | 
     if name == "Tree node bought":
         return "tree", t("Tree: bought {node}", node=node_name(str(record.get("node"))))
     if name in MINIGAMES:
-        return "minigame", t("{minigame} started", minigame=t(MINIGAMES[name]))
+        return "minigame", t("{minigame} started", minigame=t(MINIGAME_NAMES[MINIGAMES[name]]))
     if name == "Silver Box Collected":
         return "box", t("Silver Box collected")
     if name == "Quest Claimed":
