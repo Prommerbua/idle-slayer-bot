@@ -3,9 +3,10 @@ import dataclasses
 import signal
 import threading
 from collections.abc import Callable
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
+from idle_runner.ascension_estimate import AscensionEstimator
 from idle_runner.actions import (BIDIMENSIONAL_STAFF, DIMENSIONAL_STAFF, RAGE_PILL, SOUL_COMPASS,
                                  box_on_screen, buy_temp_item, close_all, soul_bonus_active)
 from idle_runner.coins import read_coins
@@ -83,6 +84,8 @@ class Runner:
         self.timer_ascend = now
         # Sampled at the first slow check: each start put it off a full interval (2026-11-19, +50 % left waiting).
         self.timer_bonus_sample = float("-inf")
+        self.estimate = AscensionEstimator(settings.auto_ascend_percent
+                                           if settings.auto_ascend and settings.auto_ascend_percent else None)
         self.buy_minutes: float = settings.auto_buy_minutes  # $iAutoBuyTempTimer
         self.portal_count = settings.circle_portals_count
         self.last_rage = -RAGE_HOLDOFF_MS  # when the last horde was raged at
@@ -243,6 +246,8 @@ class Runner:
                 bonus = self._routine("ascend_bonus_sample",
                                       lambda: self.shop.sample_ascend_bonus(keep_open_at=keep_open))
                 self.timer_bonus_sample = g.now()  # only once it was read: one cut short is taken again
+                if bonus is not None:
+                    self.log_estimate(bonus)
             # Not in the original: also ascend once the bonus reaches auto_ascend_percent (the wiki's rule).
             reached = bool(s.auto_ascend_percent) and bonus is not None and bonus >= s.auto_ascend_percent
             # When the bonus is reached the sample left the panel open for this: no new panel, so no box check.
@@ -254,6 +259,8 @@ class Runner:
                 self.shop.loop_amount = 0  # the original left this at its last value
                 ascended = self._routine("auto_ascend", self.shop.auto_ascend)
                 self.tree_due = self.tree_due or ascended
+                if ascended:
+                    self.estimate.reset()
                 if ascended and s.post_ascend_first_buy_seconds:
                     self.timer_buy = g.now()
                     self.buy_minutes = s.post_ascend_first_buy_seconds / 60
@@ -278,6 +285,12 @@ class Runner:
                     self.minions_due = True
                 if visit.box:  # cut short: the rest of the list once the jumper has the box
                     self.minions_due = True
+
+    def log_estimate(self, bonus: float) -> None:
+        """The ascension estimate after each ascension bonus reading: in the log, and as the window's status."""
+        estimate = self.estimate.add(self.game.now(), bonus)
+        event("Ascension estimate", percent=bonus, target=estimate.target, rate=estimate.rate,
+              minutes=estimate.minutes, text=estimate.line(datetime.now()))
 
     def buy(self) -> None:
         """AutoUpgrade; if a Random Box stopped it or the shop didn't open, buy again in BOX_RETRY_MS

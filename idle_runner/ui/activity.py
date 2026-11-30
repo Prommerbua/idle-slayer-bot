@@ -50,6 +50,7 @@ class Session:
     equipment: int = 0
     ascensions: int = 0
     last_bonus: float | None = None
+    estimate: str = ""  # the latest "Ascension estimate" line, until the next ascension
     tree_nodes: int = 0
     minigames: int = 0
     boxes: int = 0
@@ -85,6 +86,9 @@ def apply(session: Session, record: dict) -> None:
         session.equipment += record.get("equipment", 0)
     elif name == "Ascended":
         session.ascensions += 1
+        session.estimate = ""
+    elif name == "Ascension estimate":
+        session.estimate = record.get("text", "")
     elif name == "Ascend bonus":
         session.last_bonus = record.get("percent")
     elif name == "Tree node bought":
