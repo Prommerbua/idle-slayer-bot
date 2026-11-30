@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from idle_runner.activity import EventTail, Session, apply
+from idle_runner.activity import AscensionEstimate, EventTail, Session, apply
 
 FIXTURE = Path(__file__).resolve().parents[0] / "fixtures" / "events" / "2026-10-26.jsonl"
 # Three real runs of the bot on 2026-10-26: lines 0-11 (02:03, one ascension, stopped), 12-23 (02:10, tree
@@ -65,12 +65,19 @@ def test_state_changes() -> None:
 
 def test_the_ascension_estimate_is_kept_until_the_next_ascension() -> None:
     s = Session()
-    text = "Ascension: 6.4% now -> 10% in ~21 min (~15:25), +0.18%/min"
-    apply(s, {"event": "Ascension estimate", "percent": 6.4, "text": text})
-    assert s.estimate == text
+    apply(s, {"event": "Ascension estimate", "percent": 6.4, "target": 10, "rate": 0.18, "minutes": 20.6,
+              "eta": "15:25"})
+    assert s.estimate == AscensionEstimate(percent=6.4, target=10, rate=0.18, minutes=20.6, eta="15:25")
 
     apply(s, {"event": "Ascended"})
-    assert s.estimate == ""
+    assert s.estimate is None
+
+
+def test_an_ascension_estimate_without_numbers_yet_keeps_them_empty() -> None:
+    s = Session()
+    apply(s, {"event": "Ascension estimate", "percent": 4.6, "target": None, "rate": None, "minutes": None,
+              "eta": None})
+    assert s.estimate == AscensionEstimate(percent=4.6, target=None, rate=None, minutes=None, eta=None)
 
 
 def test_every_minigame_start_counts() -> None:
@@ -120,19 +127,10 @@ def test_tail_skips_lines_that_are_not_json_objects(tmp_path: Path) -> None:
     assert [r["event"] for r in EventTail(path).read_new()] == ["a", "b"]
 
 
-@pytest.mark.parametrize(("routine", "doing"), [
-    ("check_game_settings", "Checking the game's settings"), ("buy_tree", "Checking the Ascension Tree"),
-    ("send_minions", "Checking the minions"), ("auto_upgrade", "Buying upgrades and equipment"), ("claim_quests", "Claiming quests"),
-    ("ascend_bonus_sample", "Reading the ascension bonus"), ("auto_ascend", "Ascending"),
-    ("circle_portals", "Taking a portal"), ("bonus_stage", "Playing Bonus Stage"),
-    ("chest_hunt", "Playing Chest Hunt"), ("boss_knight", "Playing Knight boss fight"),
-    ("boss_victor", "Playing Victor boss fight"), ("ascending_heights", "Playing Ascending Heights"),
-    ("rage_when_horde", ""),  # 11 ms, ~45 times in 2 s at a Megahorde: it would only flicker
-])
-def test_the_routine_running_is_what_the_bot_is_doing(routine: str, doing: str) -> None:
+def test_the_routine_running_is_what_the_bot_is_doing() -> None:
     s = Session()
-    apply(s, {"event": "routine_start", "name": routine})
-    assert s.doing == doing
+    apply(s, {"event": "routine_start", "name": "buy_tree"})
+    assert s.doing == "buy_tree"  # Game.routine's name: the window words it
 
 
 @pytest.mark.parametrize("end", [{"event": "routine_end", "name": "buy_tree", "ms": 5},

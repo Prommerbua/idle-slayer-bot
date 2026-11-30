@@ -234,10 +234,10 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "Riskier: ignores the life saver until a 2x shows. Turn the x2 x2 Dark Divinity off.":
         "Más arriesgado: ignora el guardián hasta que aparece un x2. Desactiva la Divinidad Oscura x2 x2.",
     "Longer jumps in minigames": "Saltos más largos en los minijuegos",
-    "Holds every jump in Bonus Stages 2 and 3 and Ascending Heights this much longer, and waits as much less "
+    "Holds every jump in Bonus Stages 1, 2 and 3 and Ascending Heights this much longer, and waits as much less "
     "after it. Raise it if those jumps fall short. 0 turns it off.":
-        "Mantiene cada salto en las Etapas Bonus 2 y 3 y en Ascending Heights este tiempo más, y espera lo mismo "
-        "menos después. Súbelo si esos saltos se quedan cortos. 0 lo desactiva.",
+        "Mantiene cada salto en las Etapas Bonus 1, 2 y 3 y en Ascending Heights este tiempo más, y espera lo "
+        "mismo menos después. Súbelo si esos saltos se quedan cortos. 0 lo desactiva.",
     "Craft a Souls Compass": "Fabricar una Souls Compass",
     "At a Megahorde with Soul Bonus.": "En una Mega Horda con Bonus de Almas.",
     "Craft a Rage Pill": "Fabricar una Rage Pill",
@@ -270,7 +270,17 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "Remove": "Quitar",
     "Add": "Agregar",
     "bought this run": "comprado en esta sesión",
-    # --- activity.py: what the bot is doing (DOING) and the minigames (MINIGAMES) ---
+    # --- status.py: the ascension estimate ---
+    "Ascension: {percent}% now, too few readings for an estimate":
+        "Ascensión: {percent}% ahora, aún pocas lecturas para estimar",
+    "Ascension: {percent}% now, {rate}%/min": "Ascensión: {percent}% ahora, {rate}%/min",
+    "Ascension: {percent}% now -> {target}%, too few readings for an estimate":
+        "Ascensión: {percent}% ahora -> {target}%, aún pocas lecturas para estimar",
+    "Ascension: {percent}% now -> {target}%, not growing, {rate}%/min":
+        "Ascensión: {percent}% ahora -> {target}%, no está creciendo, {rate}%/min",
+    "Ascension: {percent}% now -> {target}% in ~{minutes} min (~{eta}), {rate}%/min":
+        "Ascensión: {percent}% ahora -> {target}% en ~{minutes} min (~{eta}), {rate}%/min",
+    # --- ui/activity.py: what the bot is doing (DOING) and the minigames (MINIGAME_NAMES) ---
     "Checking the game's settings": "Revisando los ajustes del juego",
     "Checking the Ascension Tree": "Revisando el Árbol de Ascensión",
     "Checking the minions": "Revisando los súbditos",
@@ -289,7 +299,7 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "Knight boss fight": "Pelea contra el Knight",
     "Victor boss fight": "Pelea contra Victor",
     "Ascending Heights": "Ascending Heights",
-    # --- activity.py: the activity feed ---
+    # --- ui/activity.py: the activity feed ---
     "{count} upgrade": "{count} mejora",
     "{count} upgrades": "{count} mejoras",
     "{count} equipment": "{count} de equipamiento",

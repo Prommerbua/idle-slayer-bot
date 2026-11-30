@@ -8,8 +8,7 @@ from PySide6.QtGui import QDropEvent
 from PySide6.QtWidgets import (QAbstractItemView, QHBoxLayout, QLabel, QLineEdit, QPushButton, QTreeWidget,
                                QTreeWidgetItem, QVBoxLayout)
 
-from idle_runner.control import BotControl, Status
-from idle_runner.tree_nodes import NODES, RECOMMENDED_ORDER
+from idle_runner.control import NODES, RECOMMENDED_ORDER, BotControl, Status
 from idle_runner.ui.i18n import node_name, t
 from idle_runner.ui.qt.page import Page
 from idle_runner.ui.tree_order import exclude, include, move

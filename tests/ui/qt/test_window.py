@@ -24,15 +24,14 @@ def test_start_and_stop_drive_the_bot(window, fake_bot, qtbot) -> None:
 def test_the_dashboard_follows_pauses_and_the_ascension_estimate(window, fake_bot, bot_events) -> None:
     main = window()
     main.dashboard.start_or_stop()
-    estimate = "Ascension: 6.4% now -> 10% in ~21 min (~15:25), +0.18%/min"
-    bot_events({"ts": 1.0, "event": "Bot started"}, {"ts": 2.0, "event": "Ascension estimate", "text": estimate},
+    bot_events({"ts": 1.0, "event": "Bot started"}, {"ts": 2.0, "event": "Ascension estimate", "percent": 6.4, "target": 10, "rate": 0.18, "minutes": 20.6, "eta": "15:25"},
                {"ts": 3.0, "event": "Paused: paused with Home"})
 
     main.poll()
 
     assert main.dashboard.state_label.text() == "Paused"
     assert main.dashboard.detail_label.text() == "Paused with Home. Press Home to resume."
-    assert main.dashboard.estimate_label.text() == estimate
+    assert main.dashboard.estimate_label.text() == "Ascension: 6.4% now -> 10% in ~21 min (~15:25), +0.18%/min"
 
     bot_events({"ts": 4.0, "event": "Resumed"})
     main.poll()

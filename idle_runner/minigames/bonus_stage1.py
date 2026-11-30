@@ -152,6 +152,7 @@ def run_bs1(game: Game, sections: tuple[TimedSection, ...] = BS1_SECTIONS) -> bo
             event(f"{tag} Over", section=failed)  # it ended with no fail screen
             return True
         if retried or not take_second_wind(game, tag):
-            stage_fail(game, 1)
+            if not stage_fail(game, 1):
+                event(f"{tag} Over", section=failed)  # the fail screen went before it was closed
             return True
         retried, number, gap = True, failed, False

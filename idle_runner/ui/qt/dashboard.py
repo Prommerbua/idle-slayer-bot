@@ -10,7 +10,7 @@ from idle_runner.ui.feed import Feed
 from idle_runner.ui.i18n import t
 from idle_runner.ui.qt.feed_view import FeedView
 from idle_runner.ui.qt.page import Page
-from idle_runner.ui.status import game_text, state_text
+from idle_runner.ui.status import estimate_text, game_text, state_text
 from idle_runner.ui.theme import PALETTE
 
 GAME_LIGHTS = {"ok": "#2FD158", "warning": PALETTE.warning, "off": PALETTE.danger_text}
@@ -64,7 +64,7 @@ class DashboardPage(Page):
             cell.addWidget(value)
             cell.addWidget(QLabel(t(name)))
             grid.addLayout(cell, i // STATS_PER_ROW, i % STATS_PER_ROW)
-        # The bot's "Ascension estimate" line, as it logs it (in English, like the logs).
+        # The latest ascension estimate, in words (status.estimate_text).
         self.estimate_label = QLabel()
         stats_layout = QVBoxLayout(stats)
         stats_layout.addLayout(grid)
@@ -146,7 +146,7 @@ class DashboardPage(Page):
         self.game_label.setText(text)
         for name, value in stat_texts(status).items():
             self.stat_values[name].setText(value)
-        self.estimate_label.setText(status.run.estimate)
+        self.estimate_label.setText(estimate_text(status.run.estimate))
         if self.drawn != self.feed.added:
             self.drawn = self.feed.added
             self.latest.show_lines([line for line in self.feed.lines if line[1] != "raw"][-LATEST:], t("Nothing yet."))

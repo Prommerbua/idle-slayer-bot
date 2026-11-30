@@ -85,8 +85,7 @@ class Runner:
         self.timer_ascend = now
         # Sampled at the first slow check: each start put it off a full interval (2026-11-19, +50 % left waiting).
         self.timer_bonus_sample = float("-inf")
-        self.estimate = AscensionEstimator(settings.auto_ascend_percent
-                                           if settings.auto_ascend and settings.auto_ascend_percent else None)
+        self.estimate = AscensionEstimator()
         self.buy_minutes: float = settings.auto_buy_minutes  # $iAutoBuyTempTimer
         self.portal_count = settings.circle_portals_count
         self.last_rage = -RAGE_HOLDOFF_MS  # when the last horde was raged at
@@ -249,7 +248,7 @@ class Runner:
             if (s.ascend_bonus_sample_minutes
                     and g.now() - self.timer_bonus_sample > s.ascend_bonus_sample_minutes * 60_000
                     and self._clear_of_boxes("ascend_bonus_sample")):
-                keep_open = s.auto_ascend_percent if s.auto_ascend and s.auto_ascend_percent else None
+                keep_open = self.ascend_target
                 if keep_open is not None:  # looked at before the sample opens the panel, not over it
                     souls = souls_multiplier_active(g)
                     if souls:
@@ -264,7 +263,9 @@ class Runner:
             # When the bonus is reached the sample left the panel open for this: no new panel, so no box check.
             if s.auto_ascend and (reached or (g.now() - self.timer_ascend > s.auto_ascend_minutes * 60_000
                                               and self._clear_of_boxes("auto_ascend"))):
-                if souls if souls is not None else souls_multiplier_active(g):
+                if souls is None:  # not looked at during the sample
+                    souls = souls_multiplier_active(g)
+                if souls:
                     # Ascending would waste it: the timer stays due, so the next slow check tries again.
                     event("Ascend postponed", reason="Souls multiplier")
                 else:
@@ -290,11 +291,22 @@ class Runner:
                 if visit.box:  # cut short: the rest of the list once the jumper has the box
                     self.minions_due = True
 
+    @property
+    def ascend_target(self) -> float | None:
+        """The ascension bonus (%) the bot ascends at, from the current settings; None when it doesn't ascend by
+        percentage."""
+        s = self.s
+        return s.auto_ascend_percent if s.auto_ascend and s.auto_ascend_percent else None
+
     def log_estimate(self, bonus: float) -> None:
-        """The ascension estimate after each ascension bonus reading: in the log, and as the window's status."""
-        estimate = self.estimate.add(self.game.now(), bonus)
-        event("Ascension estimate", percent=bonus, target=estimate.target, rate=estimate.rate,
-              minutes=estimate.minutes, text=estimate.line(datetime.now()))
+        """The ascension estimate after each ascension bonus reading, as numbers: the window words it (ADR 0001).
+        Rounded so the log line stays readable."""
+        estimate = self.estimate.add(self.game.now(), bonus, self.ascend_target)
+        eta = estimate.eta(datetime.now())
+        event("Ascension estimate", percent=bonus, target=estimate.target,
+              rate=None if estimate.rate is None else round(estimate.rate, 3),
+              minutes=None if estimate.minutes is None else round(estimate.minutes, 1),
+              eta=None if eta is None else f"{eta:%H:%M}")
 
     def auto_ascend(self, reached: float | None) -> None:
         """Ascend; `reached` is the sampled ascension bonus when that, not the timer, is why."""
@@ -387,6 +399,6 @@ class Runner:
             return fn()
 
     def _minigame[T](self, name: str, fn: Callable[[], T]) -> T:
-        """A routine whose jumps are held `extra_hold_ms` longer (Bonus Stages 2 and 3, Ascending Heights)."""
+        """A routine whose jumps are held `extra_hold_ms` longer (Bonus Stages 1, 2 and 3, Ascending Heights)."""
         with self.game.longer_holds(self.s.extra_hold_ms):
             return self._routine(name, fn)

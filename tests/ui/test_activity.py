@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from idle_runner.activity import Session, apply
-from idle_runner.ui.activity import describe
+from idle_runner.ui.activity import describe, doing_text
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "events" / "2026-10-26.jsonl"
 # Three real runs of the bot on 2026-10-26: lines 0-11 (02:03, one ascension, stopped), 12-23 (02:10, tree
@@ -93,3 +93,23 @@ def test_results_of_the_start_checks() -> None:
         assert describe(record) == expected, record
     # A wrong or missing setting already shows as a problem of its own.
     assert describe({"event": "Game settings checked", "wrong": ["Rounded bulk buy"], "missing": []}) is None
+
+
+@pytest.mark.parametrize(("routine", "doing"), [
+    ("check_game_settings", "Checking the game's settings"), ("buy_tree", "Checking the Ascension Tree"),
+    ("send_minions", "Checking the minions"), ("auto_upgrade", "Buying upgrades and equipment"), ("claim_quests", "Claiming quests"),
+    ("ascend_bonus_sample", "Reading the ascension bonus"), ("auto_ascend", "Ascending"),
+    ("circle_portals", "Taking a portal"), ("bonus_stage", "Playing Bonus Stage"),
+    ("chest_hunt", "Playing Chest Hunt"), ("boss_knight", "Playing Knight boss fight"),
+    ("boss_victor", "Playing Victor boss fight"), ("ascending_heights", "Playing Ascending Heights"),
+    ("rage_when_horde", ""),  # 11 ms, ~45 times in 2 s at a Megahorde: it would only flicker
+])
+def test_the_dashboard_words_the_routine_running(routine: str, doing: str) -> None:
+    assert doing_text(routine) == doing
+
+
+def test_every_minigame_has_a_name() -> None:
+    from idle_runner.activity import MINIGAMES
+    from idle_runner.ui.activity import MINIGAME_NAMES
+
+    assert sorted(set(MINIGAMES.values()) - set(MINIGAME_NAMES)) == []

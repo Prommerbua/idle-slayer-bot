@@ -282,9 +282,10 @@ def bonus_stage(game: Game, skip: bool) -> int:
     if skip:
         do_nothing(game, stage)
     elif stage == 1:
-        # Left to the jumper it never got an orb (its blind jumps fall short of the orb arcs: 0/15 live on 2026-10-26
-        # and 2026-10-28), so its sections are played from a table (bonus_stage1). After the last one nothing is
-        # pressed: the reward run is left alone until the run is back (below), the jumper would hop over its goblins.
+        # Left to the jumper it never got a Bonus Sphere (its blind jumps fall short of their arcs: 0/15 live on
+        # 2026-10-26 and 2026-10-28), so its sections are played from a table (bonus_stage1). After the last one
+        # nothing is pressed: the reward run is left alone until the run is back (below), the jumper would hop over
+        # its goblins.
         # A section that loses its sync with no fail screen is left to run out, as before.
         if not run_bs1(game):
             do_nothing(game, stage)
