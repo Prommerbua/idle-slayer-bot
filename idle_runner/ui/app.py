@@ -16,10 +16,11 @@ from pathlib import Path
 from tkinter import messagebox, ttk
 
 from idle_runner import DONATE_URL, NAME, REPO, __version__
-from idle_runner.control import BotControl, GameWindow, Settings
-from idle_runner.ui.activity import describe
+from idle_runner.control import BotControl, Settings
+from idle_runner.ui.activity import FILTERS, describe
 from idle_runner.ui.i18n import set_language, t
 from idle_runner.ui.settings_page import SettingsPage
+from idle_runner.ui.status import game_text, state_text
 from idle_runner.ui.theme import ASSETS, PALETTE, apply_theme, panel
 from idle_runner.ui.tree_page import TreePage
 from idle_runner.ui.updates import latest_tag, newer
@@ -30,8 +31,6 @@ KIND_COLOURS = {"buy": PALETTE.gold, "ascend": PALETTE.accent, "tree": PALETTE.a
                 "raw": PALETTE.muted}
 STATS = ("Running for", "Upgrades", "Equipment", "Ascensions", "Last bonus", "Tree nodes", "Minigames", "Silver boxes",
          "Problems")
-FILTERS = {"Everything": None, "Purchases": {"buy", "quest", "tree"}, "Ascensions": {"ascend"},
-           "Minigames": {"minigame", "box"}, "Problems": {"problem"}}
 SETUP = """Before you start, in Idle Slayer:
 •  Windowed, 1280×720, in English or Spanish.
 •  Keys: jump = Up arrow, boost = Right arrow.
@@ -50,18 +49,6 @@ SAFETY = """What the bot will never do:
 Tree buying stays off until you turn it on. Ascending is on: at a +20% CpS bonus, at the latest every
 30 minutes (Settings, Ascension)."""
 
-
-def game_text(game: GameWindow) -> tuple[str, str]:
-    """("ok" | "warning" | "off", text) for the dashboard's game light."""
-    if game.state == "looking":
-        return "off", t("Looking for Idle Slayer…")
-    if game.state == "missing" or game.size is None:
-        return "off", t("Idle Slayer isn't running")
-    if not game.ok:
-        width, height = game.size
-        return "warning", t("Idle Slayer's window is {width}×{height}: set it to 1280×720, windowed",
-                            width=width, height=height)
-    return "ok", t("Idle Slayer found, 1280×720")
 
 def open_folder(path: Path) -> None:
     path.mkdir(parents=True, exist_ok=True)
@@ -285,21 +272,7 @@ class App:
     def refresh(self) -> None:
         status = self.control.status()
         running, s = status.running, status.run
-        if running and status.paused_with_home:
-            title, detail = t("Paused"), t("Paused with Home. Press Home to resume.")
-        elif running and s.state == "paused":
-            title, detail = t("Paused"), t("{reason}. Click the game to resume.", reason=t(s.detail).capitalize())
-        elif running and s.state == "game lost":
-            title, detail = t("Waiting for the game"), t("Its window closed. The bot looks for it every 2 seconds.")
-        elif running and s.doing:  # the window polls every 250 ms: a shorter routine may not show
-            title, detail = t("Running"), f"{t(s.doing)}…"
-        elif running:
-            title, detail = t("Running"), t("Playing while the game is in front. Click another window to pause it.")
-        elif status.exit_code not in (None, 0):
-            title = t("Stopped")
-            detail = status.last_output or t("The bot stopped (exit code {code}).", code=status.exit_code)
-        else:
-            title, detail = t("Stopped"), t("Press Start, then click the game.")
+        title, detail = state_text(status)
         self.state_label.configure(text=title)
         self.state_detail.configure(text=detail)
         self.start_button.configure(text=t("Stop") if running else t("Start"),
