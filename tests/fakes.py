@@ -102,13 +102,18 @@ class FakeJumper:
 
     def __init__(self) -> None:
         self.pauses = 0
+        self.holding = 0  # pauses in effect right now: > 0 while a routine has the jumper paused
         self.running = False
         self.stopped = False
 
     @contextmanager
     def paused(self) -> Iterator[None]:
         self.pauses += 1
-        yield
+        self.holding += 1
+        try:
+            yield
+        finally:
+            self.holding -= 1
 
     def resume(self) -> None:
         self.running = True

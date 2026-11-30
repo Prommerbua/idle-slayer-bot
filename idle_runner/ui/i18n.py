@@ -210,6 +210,11 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "Check the bonus every": "Revisar el bonus cada",
     "Reads the Ascend button and logs the bonus. 0 never checks it, so ascending at a bonus is off too.":
         "Lee el botón Ascender y registra el bonus. Con 0 nunca lo revisa, así que tampoco asciende por bonus.",
+    "Keep jumping while shopping": "Seguir saltando mientras compra",
+    "Experiment: keeps jumping, boosting and shooting while the bot buys upgrades and checks the bonus, as the "
+    "old AutoIt bot did. It still stops right before ascending.":
+        "Experimento: sigue saltando, acelerando y disparando mientras el bot compra mejoras y revisa el bono, "
+        "como hacía el antiguo bot de AutoIt. Igual se detiene justo antes de ascender.",
     "Buy Ascension Tree nodes": "Comprar nodos del Árbol de Ascensión",
     "At start and after every ascension, in the order of the Tree order page.":
         "Al iniciar y después de cada ascensión, en el orden de la página Orden del árbol.",

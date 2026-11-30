@@ -63,6 +63,10 @@ FIELDS: dict[str, Field] = {
     "ascend_bonus_sample_minutes": Field(
         "Check the bonus every", "Reads the Ascend button and logs the bonus. 0 never checks it, so ascending "
         "at a bonus is off too.", "Ascension", "float", "minutes", 0, 60, 1),
+    "keep_jumping_in_menus": Field(
+        "Keep jumping while shopping", "Experiment: keeps jumping, boosting and shooting while the bot buys "
+        "upgrades and checks the bonus, as the old AutoIt bot did. It still stops right before ascending.",
+        "Shopping", "toggle"),
     # Ascension Tree
     "auto_buy_tree": Field("Buy Ascension Tree nodes",
                            "At start and after every ascension, in the order of the Tree order page.",

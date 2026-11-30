@@ -28,6 +28,9 @@ class Settings:
     post_ascend_first_buy_seconds: int = 15
     ascend_bonus_sample_minutes: float = 2.5
     auto_buy_tree: bool = False
+    # Experiment (#13, porting plan section 6): the jumper keeps going during auto upgrade and the ascension
+    # bonus check, as in the AutoIt bot, and pauses only to ascend.
+    keep_jumping_in_menus: bool = False
     language: str = "auto"  # the window's: "auto" (the system's), "en" or "es"
     # [tree]
     tree_order: tuple[str, ...] = RECOMMENDED_ORDER
@@ -61,7 +64,7 @@ SECTIONS: dict[str, tuple[str, ...]] = {
     "general": ("jump_interval_ms", "circle_portals", "circle_portals_count", "disable_rage_without_soul_bonus",
                 "auto_buy_upgrades", "auto_buy_minutes", "auto_ascend", "auto_ascend_minutes",
                 "auto_ascend_percent", "post_ascend_first_buy_seconds", "ascend_bonus_sample_minutes",
-                "auto_buy_tree", "language"),
+                "auto_buy_tree", "keep_jumping_in_menus", "language"),
     "tree": ("tree_order",),
     "minigames": ("skip_bonus_stage", "no_lockpicking", "no_reinforced_crystal_saver", "perfect_chest_hunt",
                   "extra_hold_ms"),

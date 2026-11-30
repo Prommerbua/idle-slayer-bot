@@ -1067,3 +1067,45 @@ def test_minigame_jumps_are_held_longer_by_the_setting(game, fake, jumper, monke
     assert 120 <= held < 125 and 500 <= press_to_press < 505 and 100 <= last < 105
     held, press_to_press, last = after
     assert 100 <= held < 105 and 500 <= press_to_press < 505 and 80 <= last < 85
+
+
+# --- #13: keep jumping during auto upgrade and the ascension bonus check ---
+
+def jumper_paused_during(runner, jumper, monkeypatch) -> dict[str, bool]:
+    """Which shop step ran while the jumper was paused."""
+    seen: dict[str, bool] = {}
+
+    def record(name, result):
+        def fn(*args, **kwargs):
+            seen[name] = jumper.holding > 0
+            return result
+        return fn
+
+    monkeypatch.setattr(runner.shop, "auto_upgrade", record("auto_upgrade", True))
+    monkeypatch.setattr(runner.shop, "sample_ascend_bonus", record("ascend_bonus_sample", 12.0))
+    monkeypatch.setattr(runner.shop, "auto_ascend", record("auto_ascend", True))
+    monkeypatch.setattr(runner_module, "souls_multiplier_active", lambda g: False)
+    return seen
+
+
+def menu_settings(**changes) -> Settings:
+    return replace(Settings(), auto_buy_upgrades=True, auto_buy_minutes=0.1, auto_ascend=True,
+                   auto_ascend_minutes=600, auto_ascend_percent=10, ascend_bonus_sample_minutes=0.1, **changes)
+
+
+def test_by_default_the_jumper_pauses_for_the_shop_and_the_bonus_check(game, fake, jumper, monkeypatch) -> None:
+    runner = Runner(game, menu_settings(), jumper)
+    seen = jumper_paused_during(runner, jumper, monkeypatch)
+    fake.t += 7_000
+    runner.tick()
+
+    assert seen == {"auto_upgrade": True, "ascend_bonus_sample": True, "auto_ascend": True}
+
+
+def test_keep_jumping_in_menus_pauses_the_jumper_only_to_ascend(game, fake, jumper, monkeypatch) -> None:
+    runner = Runner(game, menu_settings(keep_jumping_in_menus=True), jumper)
+    seen = jumper_paused_during(runner, jumper, monkeypatch)
+    fake.t += 7_000
+    runner.tick()
+
+    assert seen == {"auto_upgrade": False, "ascend_bonus_sample": False, "auto_ascend": True}

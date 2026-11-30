@@ -214,3 +214,8 @@ def test_minigame_jumps_are_held_15_ms_longer_unless_set_otherwise(tmp_path) -> 
     assert load_settings(write(tmp_path, "[minigames]\nextra_hold_ms = 0\n")).extra_hold_ms == 0
     with pytest.raises(ValueError, match="extra_hold_ms must be 0-100"):
         load_settings(write(tmp_path, "[minigames]\nextra_hold_ms = -5\n"))
+
+
+def test_keep_jumping_in_menus_is_off_by_default(tmp_path) -> None:
+    assert load_settings(write(tmp_path, "")).keep_jumping_in_menus is False
+    assert load_settings(write(tmp_path, "[general]\nkeep_jumping_in_menus = true\n")).keep_jumping_in_menus

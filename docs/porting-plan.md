@@ -142,3 +142,5 @@ start/stop, events). That interface is `idle_runner/control.py` (`BotControl`); 
 The AutoIt bot kept jumping/boosting/shooting while auto upgrade used the shop and during the ascension %
 check, and paused only right before ascending. This bot pauses the jumper for every routine and also waits
 for Random Boxes before opening panels. Only try this as an option.
+
+Now the setting `keep_jumping_in_menus` (off by default, #13). Whether it helps still needs a human watching the game.

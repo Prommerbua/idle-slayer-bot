@@ -254,7 +254,7 @@ class Runner:
                     if souls:
                         keep_open = None  # no ascension follows this sample
                 bonus = self._routine("ascend_bonus_sample",
-                                      lambda: self.shop.sample_ascend_bonus(keep_open_at=keep_open))
+                                      lambda: self.shop.sample_ascend_bonus(keep_open_at=keep_open), menu=True)
                 self.timer_bonus_sample = g.now()  # only once it was read: one cut short is taken again
                 if bonus is not None:
                     self.log_estimate(bonus)
@@ -331,7 +331,7 @@ class Runner:
         2026-10-24 a stuck panel kept it shut for 55 minutes."""
         self.shop.loop_amount = 0
         retrying = self.retry_buy_at is not None  # tick() leaves it set while it runs the retry
-        completed = self._routine("auto_upgrade", self.shop.auto_upgrade)
+        completed = self._routine("auto_upgrade", self.shop.auto_upgrade, menu=True)
         again = not completed and (self.shop.opened or not retrying)
         self.retry_buy_at = self.game.now() + BOX_RETRY_MS if again else None
 
@@ -393,8 +393,12 @@ class Runner:
             return False
         return True
 
-    def _routine[T](self, name: str, fn: Callable[[], T]) -> T:
-        """SyncProcess(False) ... SyncProcess(True) around `fn`, with timing logs."""
+    def _routine[T](self, name: str, fn: Callable[[], T], menu: bool = False) -> T:
+        """SyncProcess(False) ... SyncProcess(True) around `fn`, with timing logs. A `menu` routine (auto
+        upgrade, the ascension bonus check) leaves the jumper going when keep_jumping_in_menus is on."""
+        if menu and self.s.keep_jumping_in_menus:
+            with self.game.routine(name):
+                return fn()
         with self.jumper.paused(), self.game.routine(name):
             return fn()
 
