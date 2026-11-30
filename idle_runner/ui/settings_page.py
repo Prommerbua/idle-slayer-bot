@@ -3,21 +3,16 @@ valid change. Problems show at the top, named by their labels; nothing pops up."
 import tkinter as tk
 from collections.abc import Callable
 from dataclasses import fields
-from pathlib import Path
 from tkinter import messagebox, ttk
 
 from idle_runner import NAME
-from idle_runner.config import Settings, check_ranges, dump_settings, load_settings
+from idle_runner.control import BotControl, Settings
 from idle_runner.ui.fields import CARDS, FIELDS, Field, friendly
 from idle_runner.ui.i18n import t
 from idle_runner.ui.theme import Toggle, panel
 
 TYPES = {f.name: f.type for f in fields(Settings)}
 SAVE_DELAY_MS = 600
-
-
-def mtime(path: Path) -> float | None:
-    return path.stat().st_mtime if path.exists() else None
 
 
 class ScrollFrame(ttk.Frame):
@@ -52,19 +47,14 @@ class ScrollFrame(ttk.Frame):
 
 
 class SettingsPage(ttk.Frame):
-    def __init__(self, parent: tk.Misc, config_path: Path, on_saved: Callable[[Settings], None],
+    def __init__(self, parent: tk.Misc, control: BotControl, on_saved: Callable[[Settings], None],
                  on_check_game: Callable[[], None]) -> None:
         super().__init__(parent)
-        self.config_path, self.on_saved = config_path, on_saved
-        self.settings = Settings()
+        self.control, self.on_saved = control, on_saved
         self.load_error = ""
-        try:
-            if config_path.exists():
-                self.settings = load_settings(config_path)
-        except ValueError as exc:  # also covers a TOML syntax error
+        if control.load_error:
             self.load_error = t("{problem}. These are the defaults; changing a setting saves them over {file}.",
-                                problem=friendly(str(exc)), file=config_path.name)
-        self.saved_mtime = mtime(config_path)
+                                problem=friendly(control.load_error), file=control.config_path.name)
         self.tree_order = self.settings.tree_order
         self.vars: dict[str, tk.Variable] = {}
         self.inputs: dict[str, list[tk.Widget]] = {}
@@ -89,6 +79,11 @@ class SettingsPage(ttk.Frame):
                     self.add_field(body, key, field)
         self.show_message(self.load_error, "Error")
         self.update_dependents()
+
+    @property
+    def settings(self) -> Settings:
+        """The saved settings."""
+        return self.control.settings
 
     def add_field(self, body: ttk.Frame, key: str, field: Field) -> None:
         value = getattr(self.settings, key)
@@ -183,23 +178,23 @@ class SettingsPage(ttk.Frame):
     def save(self) -> bool:
         """Write config.toml if the form is valid and differs from the file. False if it wasn't saved."""
         self.pending = None
+        def replace_outside_changes() -> bool:
+            return messagebox.askyesno(NAME, t(
+                "{file} changed outside this window. Replace those changes with the settings shown here?\n\n"
+                "(No: close the window and open it again to see them.)", file=self.control.config_path.name))
+
         try:
             settings = self.read()
-            check_ranges(self.config_path, settings)
+            result = self.control.save_settings(settings, replace_outside_changes)
         except ValueError as exc:
             self.show_message(friendly(str(exc)), "Error")
             return False
-        if settings == self.settings and self.config_path.exists() and not self.load_error:
-            self.show_message("")
-            return True
-        if mtime(self.config_path) != self.saved_mtime and not messagebox.askyesno(NAME, t(
-                "{file} changed outside this window. Replace those changes with the settings shown here?\n\n"
-                "(No: close the window and open it again to see them.)", file=self.config_path.name)):
+        if result == "kept":
             return False
-        self.config_path.write_text(dump_settings(settings), encoding="utf-8")
-        self.saved_mtime, self.settings, self.load_error = mtime(self.config_path), settings, ""
+        self.load_error = ""
         self.show_message("")
-        self.on_saved(settings)
+        if result == "saved":
+            self.on_saved(settings)
         return True
 
     def update_dependents(self) -> None:

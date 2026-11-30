@@ -1,4 +1,5 @@
 """Test doubles shared by the test suite."""
+import io
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -108,3 +109,29 @@ class FakeJumper:
 
     def stop(self) -> None:
         self.stopped = True
+
+
+class FakePopen:
+    """The bot's child process (idle_runner.control): it runs until its stdin closes, after printing `output`.
+    `started` lists every launch's (args, kwargs); `last` is the latest process."""
+    started: list = []
+    output: list[str] = []
+    last: "FakePopen | None" = None
+
+    def __init__(self, args, **kwargs) -> None:
+        FakePopen.started.append((args, kwargs))
+        FakePopen.last = self
+        self.stdin = io.StringIO()  # the commands sent: stdin.getvalue()
+        self.stdout = iter(FakePopen.output)
+        self.returncode: int | None = None
+
+    def poll(self) -> int | None:
+        if self.returncode is None and self.stdin.closed:
+            self.returncode = 0
+        return self.returncode
+
+    def wait(self, timeout=None) -> int | None:
+        return self.poll()
+
+    def kill(self) -> None:
+        self.returncode = -9
