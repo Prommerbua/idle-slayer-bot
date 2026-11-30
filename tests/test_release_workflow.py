@@ -42,3 +42,16 @@ def test_it_can_be_run_by_hand_without_a_tag() -> None:
 def test_pyinstaller_can_find_the_package() -> None:
     # Without --paths the analysis misses idle_runner (editable install) and the exe dies on import.
     assert "--paths ." in WORKFLOW
+
+
+def test_the_exe_ships_the_pyside6_window() -> None:
+    # The window is imported only when it opens; the build names it, the app depends on PySide6, and tkinter is gone.
+    dependencies = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["dependencies"]
+
+    assert any(name.lower().startswith("pyside6") for name in dependencies)
+    assert "--hidden-import idle_runner.ui.qt.app" in WORKFLOW
+    assert "--exclude-module tkinter" in WORKFLOW
+
+
+def test_the_smoke_test_opens_the_window() -> None:
+    assert '[exe, "gui", "--config"' in WORKFLOW and '"QT_QPA_PLATFORM": "offscreen"' in WORKFLOW

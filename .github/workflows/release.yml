@@ -35,15 +35,23 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -e ".[build]"
+      # The libraries Qt's X11 and offscreen platforms load: PyInstaller ships the ones it finds next to the exe.
+      - name: Install Qt's libraries
+        if: runner.os == 'Linux'
+        run: >
+          sudo apt-get update && sudo apt-get install -y libegl1 libxkbcommon0 libxkbcommon-x11-0 libfontconfig1
+          libglib2.0-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-image0 libxcb-render-util0 libxcb-shape0
 
       # --onedir: a zip of a folder trips fewer antivirus heuristics than --onefile. icon.ico is drawn by
       # packaging/make_icons.py, crisp at every size. --paths: the analysis can't see the package through the
-      # editable install, and the exe would die on "No module named idle_runner.__main__".
+      # editable install, and the exe would die on "No module named idle_runner.__main__". The window is PySide6,
+      # imported only when it opens: --hidden-import names it, and tkinter (no longer used) stays out.
       - name: Build the executable
         shell: bash
         run: >
           pyinstaller --noconfirm ${{ matrix.pyi_flags }} --onedir --name IdleSlayerBot
           --icon idle_runner/ui/assets/icon.ico --collect-data idle_runner --paths .
+          --hidden-import idle_runner.ui.qt.app --exclude-module tkinter
           packaging/entry.py
 
       - name: Copy the files that ship next to the executable
@@ -54,7 +62,8 @@ jobs:
           if [ "$RUNNER_OS" = "Linux" ]; then cp packaging/install.sh dist/IdleSlayerBot/; fi
 
       # The window starts the bot as a child process of this same executable, so the frozen build must run
-      # both commands with its stdout and stderr piped. On a tag it must also report the tag's version.
+      # both commands with its stdout and stderr piped. On a tag it must also report the tag's version. Last, the
+      # window must open (on Qt's offscreen platform: no screen here) and stay open until it is closed.
       - name: Smoke-test the frozen executable
         shell: python
         run: |
@@ -67,6 +76,15 @@ jobs:
               assert r.stdout.strip() == "Idle Slayer Bot " + os.environ["GITHUB_REF_NAME"][1:], r
           r = subprocess.run([exe, "run", "--config", "missing.toml"], capture_output=True, text=True, timeout=60)
           assert r.returncode == 1 and "not found" in r.stdout + r.stderr, r
+          window = subprocess.Popen([exe, "gui", "--config", "smoke.toml"], stdout=subprocess.PIPE,
+                                    stderr=subprocess.STDOUT, text=True, env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
+          try:
+              window.wait(timeout=15)
+          except subprocess.TimeoutExpired:  # still open: it started
+              window.kill()
+              window.communicate()
+          else:
+              raise AssertionError(f"the window closed by itself ({window.returncode}): {window.communicate()[0]}")
 
       - name: Zip it
         if: runner.os == 'Windows'

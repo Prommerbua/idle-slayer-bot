@@ -1,6 +1,7 @@
 import os
 import sys
 import types
+from pathlib import Path
 
 import pytest
 
@@ -85,15 +86,34 @@ def test_mark_command(tmp_path, capsys) -> None:
     assert (next((log_dir / "marks").iterdir()) / "note.txt").read_text(encoding="utf-8") == "shop stuck\n"
 
 
-def test_no_command_opens_the_window(monkeypatch) -> None:
+def fake_windows(monkeypatch) -> list[tuple[str, Path]]:
     opened = []
-    fake_gui = types.ModuleType("idle_runner.ui.app")
+    fake_gui = types.ModuleType("idle_runner.ui.qt.app")
     fake_gui.main = lambda config: opened.append(config) or 0
-    monkeypatch.setitem(sys.modules, "idle_runner.ui.app", fake_gui)
+    monkeypatch.setitem(sys.modules, "idle_runner.ui.qt.app", fake_gui)
+    return opened
+
+
+def test_no_command_opens_the_window(monkeypatch) -> None:
+    opened = fake_windows(monkeypatch)
 
     assert main_module.main([]) == 0
-    assert len(opened) == 1
+    assert opened == [Path("config.toml")]
 
+
+def test_gui_opens_the_pyside6_window(monkeypatch) -> None:
+    opened = fake_windows(monkeypatch)
+
+    assert main_module.main(["gui", "--config", "my.toml"]) == 0
+    assert opened == [Path("my.toml")]
+
+
+def test_the_qt_flag_is_gone(monkeypatch, capsys) -> None:
+    fake_windows(monkeypatch)
+
+    with pytest.raises(SystemExit):
+        main_module.main(["gui", "--qt"])
+    assert "--qt" in capsys.readouterr().err
 
 def test_version_flag(capsys) -> None:
     with pytest.raises(SystemExit) as exit_info:

@@ -7,7 +7,9 @@ import threading
 from collections.abc import Callable
 from typing import IO
 
-INSTANCE_PORT = 52671  # held on 127.0.0.1 by the running bot
+INSTANCE_NAME = r"Local\IdleSlayerBot"  # Windows: mutex held by the running bot
+INSTANCE_PORT = 52671  # elsewhere: held on 127.0.0.1 by the running bot
+ERROR_ALREADY_EXISTS = 183
 
 
 def self_command(*args: str) -> list[str]:
@@ -36,9 +38,44 @@ def stop_on_stdin_eof(stream: IO[str], stop: Callable[[], None] = _thread.interr
     return thread
 
 
-def single_instance(port: int = INSTANCE_PORT) -> socket.socket | None:
-    """Hold a local port for as long as the returned socket is open; None if another bot holds it. Two bots
-    would fight over the same keys and clicks. The OS frees the port when the process ends, however."""
+class _Mutex:
+    def __init__(self, handle: int, close_handle: Callable[[int], object]) -> None:
+        self._handle, self._close_handle = handle, close_handle
+
+    def close(self) -> None:
+        if self._handle:
+            self._close_handle(self._handle)
+            self._handle = 0
+
+
+def single_instance(name: str = INSTANCE_NAME, port: int = INSTANCE_PORT) -> _Mutex | socket.socket | None:
+    """Something to hold (`close()` releases it) while this bot runs; None if another bot holds it. Two bots
+    would fight over the same keys and clicks. The OS releases it when the process ends, however.
+    Windows: a named mutex. A port there failed: Hyper-V/WSL reserve port ranges at boot (52655-52754 held
+    52671 on 2026-11-30), and the refused bind read as "another bot is already running"."""
+    if sys.platform == "win32":
+        return _hold_mutex(name)
+    return _hold_port(port)
+
+
+def _hold_mutex(name: str) -> _Mutex | None:
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateMutexW.restype = wintypes.HANDLE
+    kernel32.CreateMutexW.argtypes = (wintypes.LPVOID, wintypes.BOOL, wintypes.LPCWSTR)
+    kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+    handle = kernel32.CreateMutexW(None, False, name)
+    if not handle:
+        raise ctypes.WinError(ctypes.get_last_error())
+    if ctypes.get_last_error() == ERROR_ALREADY_EXISTS:
+        kernel32.CloseHandle(handle)
+        return None
+    return _Mutex(handle, kernel32.CloseHandle)
+
+
+def _hold_port(port: int) -> socket.socket | None:
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
         sock.bind(("127.0.0.1", port))

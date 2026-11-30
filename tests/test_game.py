@@ -192,3 +192,87 @@ def test_quiet_pixel_search_logs_only_hits(game, fake, caplog) -> None:
         assert not game.pixel_is(650, 36, 0xCA9700, quiet=True)
     lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith("pixel_search")]
     assert len(lines) == 1 and lines[0].startswith("pixel_search (385,280,")
+
+
+def test_a_paused_game_gets_no_input_until_resumed(game, fake) -> None:
+    game.pause.toggle()
+    with pytest.raises(GameUnavailable, match="paused"):
+        game.click(644, 49)
+    with pytest.raises(GameUnavailable):
+        game.tap("Up")
+
+    game.pause.toggle()
+    game.click(644, 49)
+    assert fake.clicks() == [(644, 49)]
+
+
+def test_a_pause_since_the_mark_refuses_input_even_after_resuming(game, fake) -> None:
+    """A check that ran across a pause must not go on to act, e.g. read the bonus, then ascend."""
+    game.mark_pauses()
+    game.pause.toggle()
+    game.pause.toggle()  # paused and resumed before the next input
+    with pytest.raises(GameUnavailable, match="paused"):
+        game.click(644, 49)
+
+    game.mark_pauses()  # the next tick starts afresh
+    game.click(644, 49)
+    assert fake.clicks() == [(644, 49)]
+
+
+def test_a_long_hold_is_released_as_soon_as_the_bot_is_paused(game, fake) -> None:
+    start = fake.t
+    original = fake.sleep_ms
+
+    def sleep_and_pause(ms: float) -> None:
+        original(ms)
+        if fake.t - start >= 400 and not game.pause.paused:
+            game.pause.toggle()
+
+    fake.sleep_ms = sleep_and_pause
+    with pytest.raises(GameUnavailable):
+        game.hold(15_000, key="d")
+
+    assert fake.actions[-1] == ("key", "d", False)
+    assert fake.t - start < 1_000
+
+
+def key_times(fake) -> list[tuple[str, bool, float]]:
+    """Record (key, down, t) for every key event from now on."""
+    times: list[tuple[str, bool, float]] = []
+    fake.on_action = lambda a: times.append((a[1], a[2], fake.t)) if a[0] == "key" else None
+    return times
+
+
+def test_longer_holds_lengthen_the_press_and_shorten_the_wait_after_it(game, fake) -> None:
+    times = key_times(fake)
+    with game.longer_holds(15):
+        game.hold(100, 400)
+        game.hold(80, 300)
+
+    (_, _, down1), (_, _, up1), (_, _, down2), (_, _, up2) = times
+    assert 115 <= up1 - down1 < 120  # held 15 ms longer
+    assert 500 <= down2 - down1 < 505  # press to next press: still 100 + 400
+    assert 95 <= up2 - down2 < 100
+
+
+def test_longer_holds_never_wait_less_than_nothing(game, fake) -> None:
+    times = key_times(fake)
+    with game.longer_holds(15):
+        game.hold(30, 10)
+        game.hold(30, 0)
+
+    (_, _, down1), _, (_, _, down2), _ = times
+    assert 45 <= down2 - down1 < 50  # 45 ms held, no wait left
+
+
+def test_holds_outside_longer_holds_are_unchanged(game, fake) -> None:
+    times = key_times(fake)
+    with game.longer_holds(15):
+        pass
+    game.hold(100, 400)
+    game.hold(80, 0)
+
+    (_, _, down1), (_, _, up1), (_, _, down2), _ = times
+    assert 100 <= up1 - down1 < 105
+    assert 500 <= down2 - down1 < 505
+

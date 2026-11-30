@@ -18,7 +18,8 @@ complete). Ours only goes in where something is missing, or where a test on our 
    **ascension estimate**
 6. Later, optional: keep jumping during auto upgrade and the ascension check
 
-Steps 1-4 change bot logic only and are done in the existing tkinter UI. Step 5 replaces the UI.
+Steps 1-4 change bot logic only and were done in the old tkinter UI. Step 5 replaced the UI (done: PySide6 is the
+only window, issue #12).
 
 ## Coordinates
 
@@ -128,7 +129,8 @@ that was running (e.g. reading the ascension %) end in an ascension.
 ## 5. UI in PySide6
 
 Rewrite `idle_runner/ui/` in PySide6, talking to the bot only through a narrow interface (status, settings,
-start/stop, events). Add the **ascension estimate**:
+start/stop, events). That interface is `idle_runner/control.py` (`BotControl`); the window uses only it, and `tests/test_control.py` checks that the UI package imports nothing else of the bot. Add the
+**ascension estimate**:
 - Keep the last 6 readings (time, %); rate = (newest − oldest) / minutes between them; ETA = (target − now) /
   rate; show e.g. `Ascension: 6.4% now -> 10% in ~21 min (~15:25), +0.18%/min`.
 - Start over after an ascension or when the % drops by more than 0.5 (manual ascension).

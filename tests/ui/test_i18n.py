@@ -10,10 +10,13 @@ import pytest
 from idle_runner.blackbox import ANOMALIES
 from idle_runner.config import Settings, check_ranges
 from idle_runner.game_settings import SETTINGS
-from idle_runner.ui import app, i18n, tree_page
-from idle_runner.ui.activity import DOING, MINIGAMES
+from idle_runner.ui import i18n
+from idle_runner.ui.activity import DOING, FILTERS, MINIGAME_NAMES
 from idle_runner.ui.fields import CARDS, FIELDS
 from idle_runner.ui.i18n import SPANISH, set_language, system_language, t
+from idle_runner.ui.qt import dashboard, help_page, tree_page
+from idle_runner.ui.qt.page import Page
+from idle_runner.ui.qt.window import MainWindow  # noqa: F401 (imports every page)
 
 UI = Path(i18n.__file__).parent
 
@@ -49,10 +52,10 @@ def test_english_is_the_text_itself_and_spanish_falls_back_to_it(spanish) -> Non
 
 
 def shown_texts() -> set[str]:
-    """Every English text the window can show: the literal t("...") calls in idle_runner/ui and the texts the
+    """Every English text the window can show: the literal t("...") calls in idle_runner/ui (every toolkit) and the texts the
     window passes to t from tables."""
     texts = set()
-    for path in UI.glob("*.py"):
+    for path in UI.rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "t"
                     and node.args and isinstance(node.args[0], ast.Constant)):
@@ -60,8 +63,9 @@ def shown_texts() -> set[str]:
     for field in FIELDS.values():
         texts |= {field.label, field.help, field.warning, field.card}
     texts |= {unit for field in FIELDS.values() for unit in [field.unit] if unit.isalpha() and unit != "ms"}
-    texts |= set(CARDS) | set(app.PAGES) | set(app.FILTERS) | set(app.STATS) | {app.SETUP, app.SAFETY}
-    texts |= set(DOING.values()) | set(MINIGAMES.values()) | set(ANOMALIES) | set(SETTINGS)
+    texts |= set(CARDS) | {page.name for page in Page.__subclasses__()} | set(FILTERS) | set(dashboard.STATS)
+    texts |= {help_page.SETUP, help_page.SAFETY} | {text for text, _ in help_page.link_list()}
+    texts |= set(DOING.values()) | set(MINIGAME_NAMES.values()) | set(ANOMALIES) | set(SETTINGS)
     texts |= set(tree_page.ORDER_COLUMNS + tree_page.REST_COLUMNS) - {"#"}
     try:  # every range rule broken at once: each message on its own
         check_ranges(Path("config.toml"), replace(Settings(), jump_interval_ms=-1, circle_portals_count=0,
@@ -87,7 +91,7 @@ def test_spanish_texts_keep_their_fields() -> None:
 def test_the_window_names_the_game_settings_with_the_game_s_spanish_words(spanish) -> None:
     # Measured in the game in Spanish, 2026-10-28 (game_settings.SETTINGS).
     assert t("Rounded bulk buy") == "Compra masiva redondeada"
-    assert re.search(r"Compra masiva redondeada", t(app.SETUP))
+    assert re.search(r"Compra masiva redondeada", t(help_page.SETUP))
 
 
 def test_every_tree_node_has_the_game_s_spanish_name(spanish) -> None:
@@ -101,12 +105,7 @@ def test_every_tree_node_has_the_game_s_spanish_name(spanish) -> None:
     assert node_name("Minions") == "Minions"
 
 
-def test_the_tree_page_and_the_feed_use_the_spanish_node_names(spanish, root) -> None:
+def test_the_feed_uses_the_spanish_node_names(spanish) -> None:
     from idle_runner.ui.activity import describe
-    from idle_runner.ui.tree_page import TreePage
 
-    page = TreePage(root, ("Village Key", "Portals"), lambda order: None)
-    assert page.order_view.item("Village Key", "values")[1] == "Llave de la Aldea"
-    page.search.set("aldea")
-    assert page.order_view.get_children() == ("Village Key",)
     assert describe({"event": "Tree node bought", "node": "Portals"}) == ("tree", "Árbol: compró Portales")

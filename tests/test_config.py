@@ -207,3 +207,10 @@ def test_the_recommended_order_is_not_saved_so_it_follows_new_versions() -> None
     # Saving every setting froze the order of 2026-10-28 in Santi's config: the wiki's order of 2026-11-19 never
     # reached the bot, which bought Portal Traveler before Soul Reaper after an Ultra Ascension.
     assert "tree_order" not in dump_settings(Settings())
+
+
+def test_minigame_jumps_are_held_15_ms_longer_unless_set_otherwise(tmp_path) -> None:
+    assert load_settings(write(tmp_path, "")).extra_hold_ms == 15
+    assert load_settings(write(tmp_path, "[minigames]\nextra_hold_ms = 0\n")).extra_hold_ms == 0
+    with pytest.raises(ValueError, match="extra_hold_ms must be 0-100"):
+        load_settings(write(tmp_path, "[minigames]\nextra_hold_ms = -5\n"))

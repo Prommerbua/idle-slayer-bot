@@ -36,6 +36,8 @@ class Settings:
     no_lockpicking: bool = True
     no_reinforced_crystal_saver: bool = False
     perfect_chest_hunt: bool = False
+    # Bonus Stages 1-3 and Ascending Heights: presses act 10-20 ms shorter than sent (porting plan, section 3)
+    extra_hold_ms: int = 15
     # [minions]: the Divinities that make missions faster, so the bot knows when each minion is back
     work_benefits: bool = False
     improved_work_conditions: bool = False
@@ -61,7 +63,8 @@ SECTIONS: dict[str, tuple[str, ...]] = {
                 "auto_ascend_percent", "post_ascend_first_buy_seconds", "ascend_bonus_sample_minutes",
                 "auto_buy_tree", "language"),
     "tree": ("tree_order",),
-    "minigames": ("skip_bonus_stage", "no_lockpicking", "no_reinforced_crystal_saver", "perfect_chest_hunt"),
+    "minigames": ("skip_bonus_stage", "no_lockpicking", "no_reinforced_crystal_saver", "perfect_chest_hunt",
+                  "extra_hold_ms"),
     "minions": ("work_benefits", "improved_work_conditions", "greeks_blessing"),
     "crafting": ("craft_soul_bonus", "craft_rage_pill", "craft_dimensional_staff", "craft_bidimensional_staff"),
     "debug": ("log_dir", "log_level", "save_frames", "blackbox_fps", "blackbox_minutes"),
@@ -120,6 +123,8 @@ def check_ranges(path: Path, s: Settings) -> None:
     problems = []
     if not 0 <= s.jump_interval_ms <= 300:
         problems.append("jump_interval_ms must be 0-300")
+    if not 0 <= s.extra_hold_ms <= 100:
+        problems.append("extra_hold_ms must be 0-100")
     if not 1 <= s.circle_portals_count <= 9:
         problems.append("circle_portals_count must be 1-9")
     if s.auto_buy_minutes <= 0 or s.auto_ascend_minutes <= 0:

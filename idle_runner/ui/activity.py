@@ -1,26 +1,22 @@
-"""What the window shows of the bot's run, read from `logs/events.jsonl` (no Tk here, so it is testable).
-
-`apply` folds one event into a `Session` (the dashboard's counters and state); `describe` turns an event
-into one line of the activity feed; `EventTail` reads the lines the bot appended since the last call.
+"""The run's texts: `describe` words one event of the run (idle_runner/activity.py) in the window's language for
+the activity feed, `doing_text` the routine running now. No UI toolkit here, so every window can use it.
 """
-import json
-from dataclasses import dataclass, field, fields
-from pathlib import Path
-
-from idle_runner.blackbox import ANOMALIES
+from idle_runner.activity import ANOMALIES, DETAIL_FIELDS, MINIGAMES, Session
 from idle_runner.ui.i18n import node_name, t
 
-# The events that start a minigame (grep 'event("Start' idle_runner/minigames), and the name shown for each.
-MINIGAMES = {
-    "Start of BonusStage": "Bonus Stage",
-    "Chesthunt Started": "Chest Hunt",
-    "Start of BossFight Knight": "Knight boss fight",
-    "Start of BossFight Victor": "Victor boss fight",
-    "Start of Ascending Heights": "Ascending Heights",
+# The activity feed's filters: the kinds of `describe` each one shows (None: all of them).
+FILTERS = {"Everything": None, "Purchases": {"buy", "quest", "tree"}, "Ascensions": {"ascend"},
+           "Minigames": {"minigame", "box"}, "Problems": {"problem"}}
+# Each minigame's name, by the routine that plays it (activity.MINIGAMES), in English: shown through t.
+MINIGAME_NAMES = {
+    "bonus_stage": "Bonus Stage",
+    "chest_hunt": "Chest Hunt",
+    "boss_knight": "Knight boss fight",
+    "boss_victor": "Victor boss fight",
+    "ascending_heights": "Ascending Heights",
 }
-# What the dashboard says the bot is doing while one of its routines runs (Game.routine's names), in English: the
-# window shows it through i18n.t. The
-# Megahorde's rage has none: it lasts 11 ms and fires ~45 times in 2 s at a Megahorde.
+# What the dashboard says the bot is doing while one of its routines runs (Game.routine's names), in English: shown
+# through t. The Megahorde's rage has none: it lasts 11 ms and fires ~45 times in 2 s at a Megahorde.
 DOING = {
     "check_game_settings": "Checking the game's settings",
     "buy_tree": "Checking the Ascension Tree",
@@ -30,74 +26,12 @@ DOING = {
     "ascend_bonus_sample": "Reading the ascension bonus",
     "auto_ascend": "Ascending",
     "circle_portals": "Taking a portal",
-    "bonus_stage": f"Playing {MINIGAMES['Start of BonusStage']}",
-    "chest_hunt": f"Playing {MINIGAMES['Chesthunt Started']}",
-    "boss_knight": f"Playing {MINIGAMES['Start of BossFight Knight']}",
-    "boss_victor": f"Playing {MINIGAMES['Start of BossFight Victor']}",
-    "ascending_heights": f"Playing {MINIGAMES['Start of Ascending Heights']}",
-}
-# Shown as problems when they carry one of these fields: "Sync timeout: BonusStage2-s1".
-DETAIL_FIELDS = ("where", "node", "reason", "setting")
+} | {routine: f"Playing {name}" for routine, name in MINIGAME_NAMES.items()}
 
 
-@dataclass
-class Session:
-    state: str = "stopped"  # "stopped" | "running" | "paused" | "game lost"
-    detail: str = ""  # why it is paused
-    doing: str = ""  # the routine running now, as DOING names it
-    started_ts: float | None = None
-    upgrades: int = 0
-    equipment: int = 0
-    ascensions: int = 0
-    last_bonus: float | None = None
-    tree_nodes: int = 0
-    minigames: int = 0
-    boxes: int = 0
-    quests: int = 0
-    problems: int = 0
-    nodes_bought: set[str] = field(default_factory=set)  # the names behind `tree_nodes`
-
-
-def apply(session: Session, record: dict) -> None:
-    """Fold one event into the session."""
-    name = record.get("event", "")
-    if name == "Bot started":
-        fresh = Session()  # a new run: counters start again
-        for f in fields(Session):
-            setattr(session, f.name, getattr(fresh, f.name))
-        session.state, session.started_ts = "running", record.get("ts")
-    elif name.startswith("Paused: "):
-        session.state, session.detail = "paused", name.removeprefix("Paused: ")
-    elif name == "Game unavailable":
-        session.state, session.detail = "paused", record.get("reason", "")
-    elif name in ("Resumed", "Game window found"):
-        session.state, session.detail = "running", ""
-    elif name == "Game window lost":
-        session.state, session.detail = "game lost", ""
-    elif name in ("Bot stopped", "Bot stopped after repeated errors"):
-        session.state, session.detail, session.doing = "stopped", "", ""
-    elif name == "routine_start":
-        session.doing = DOING.get(record.get("name", ""), "")
-    elif name in ("routine_end", "routine_abort", "tick_crash"):  # a routine that crashes logs no end
-        session.doing = ""
-    elif name == "AutoUpgrade Done":
-        session.upgrades += record.get("upgrades", 0)
-        session.equipment += record.get("equipment", 0)
-    elif name == "Ascended":
-        session.ascensions += 1
-    elif name == "Ascend bonus":
-        session.last_bonus = record.get("percent")
-    elif name == "Tree node bought":
-        session.tree_nodes += 1
-        session.nodes_bought.add(record.get("node", ""))
-    elif name in MINIGAMES:
-        session.minigames += 1
-    elif name == "Silver Box Collected":
-        session.boxes += 1
-    elif name == "Quest Claimed":
-        session.quests += 1
-    if name in ANOMALIES:
-        session.problems += 1
+def doing_text(routine: str) -> str:
+    """What the bot is doing while `routine` (Session.doing) runs, in the window's language; "" for none."""
+    return t(DOING[routine]) if routine in DOING else ""
 
 
 def describe(record: dict, session: Session | None = None) -> tuple[str, str] | None:
@@ -126,7 +60,7 @@ def describe(record: dict, session: Session | None = None) -> tuple[str, str] | 
     if name == "Tree node bought":
         return "tree", t("Tree: bought {node}", node=node_name(str(record.get("node"))))
     if name in MINIGAMES:
-        return "minigame", t("{minigame} started", minigame=t(MINIGAMES[name]))
+        return "minigame", t("{minigame} started", minigame=t(MINIGAME_NAMES[MINIGAMES[name]]))
     if name == "Silver Box Collected":
         return "box", t("Silver Box collected")
     if name == "Quest Claimed":
@@ -157,32 +91,3 @@ def describe(record: dict, session: Session | None = None) -> tuple[str, str] | 
     if name == "Game unavailable":
         return "state", t("Game unavailable: {reason}", reason=t(record.get("reason", "")))
     return None
-
-
-class EventTail:
-    """The records appended to the events file since the last `read_new` call."""
-
-    def __init__(self, path: Path) -> None:
-        self.path = path
-        self.offset = 0  # bytes already consumed: always the end of a complete line
-
-    def read_new(self) -> list[dict]:
-        try:
-            with self.path.open("rb") as f:
-                if f.seek(0, 2) < self.offset:  # the file shrank: it was replaced, start over
-                    self.offset = 0
-                f.seek(self.offset)
-                data = f.read()
-        except FileNotFoundError:
-            return []
-        end = data.rfind(b"\n") + 1  # a partial last line waits for the next call
-        self.offset += end
-        records = []
-        for line in data[:end].splitlines():
-            try:
-                record = json.loads(line)
-            except ValueError:
-                continue
-            if isinstance(record, dict):
-                records.append(record)
-        return records

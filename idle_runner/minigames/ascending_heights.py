@@ -64,6 +64,8 @@ def play(game: Game) -> None:
 
 
 def steer(game: Game, x: int) -> None:
+    # Not lengthened by extra_hold_ms: the AutoIt bot added it to its key holds (cSend) only, never to these mouse
+    # presses (docs/porting-plan.md, section 3); its key holds here are the game.hold calls in `play`.
     game.move(x, 600)
     game.mouse_down()
     game.sleep(100)

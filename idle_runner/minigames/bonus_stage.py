@@ -14,6 +14,8 @@ from idle_runner.game import STUCK_MS, Game
 from idle_runner.log import event
 from idle_runner.minigames.common import slide_until, slider_showing
 from idle_runner.minigames.bs3_reactive import play_section, wait_reward_cleared
+from idle_runner.minigames.bonus_stage1 import run_bs1
+from idle_runner.minigames.fail_screen import RUN_SHOP, fail_dialog_showing, stage_fail, take_second_wind
 
 Moves = tuple[tuple[int, int], ...]
 
@@ -44,9 +46,6 @@ S2_SYNC = (767, 631, 767, 631, 0x151515)
 S2_SYNC_ALSO = (508, 631, 0x151515)
 S3_SYNC = (151, 465, 220, 465, 0xCFBCB8)
 S4_SYNC = (250, 472, 100, 250, 0x0D2030)
-# The run's shop button: the stage is over (bonus_stage waits for it at the end too). A section that runs out of time
-# after Second Wind ends the stage with no fail screen (live 2026-11-02 15:46).
-RUN_SHOP = (1130, 604, 0x989898)
 
 # Not in the original (measured 2026-11-05, `logs/recordings/2026-11-05-bs2/`). Section 2 has a fixed timer, 29.3 s
 # from "Go!" (27.3 s left at its sync), and its jumps take 29.6 s: the player stood 5-7 s against walls waiting for
@@ -187,6 +186,7 @@ def holds_unless_stuck(game: Game, moves: Moves, label: str) -> None:
     saved, early = 0.0, 0
     for press_ms, post_ms in moves:
         game.hold(press_ms)
+        post_ms = max(0.0, post_ms - game.extra_hold_ms)  # hold() can't shorten this wait: see Game.longer_holds
         start = game.now()
         if wait_unless_stuck(game, post_ms):
             early += 1
@@ -258,25 +258,6 @@ def sync(game: Game, section: Bs2Section, label: str, nudge: bool) -> None:
     game.save_frame(f"sync-{label}")
 
 
-def take_second_wind(game: Game, tag: str) -> bool:
-    """BonusStageRetry: click "Second Wind" (a free retry of the section) when the fail screen offers it."""
-    if game.pixel_is(615, 590, 0x00A400):
-        game.click(560, 600)
-        event(f"{tag} Retry")
-        game.sleep(1000)
-        return True
-    return False
-
-
-def stage_fail(game: Game, n: int) -> bool:
-    """BonusStageFail: the fail screen is up; close it."""
-    if game.pixel_is(716, 600, 0xAF0000):
-        game.click(716, 600)
-        event(f"BonusStage{n} Failed")
-        return True
-    return False
-
-
 def stage_number(game: Game) -> int:
     """Which bonus stage the start screen ("Swipe to Start") belongs to, read before the swipe.
 
@@ -298,10 +279,16 @@ def bonus_stage(game: Game, skip: bool) -> int:
     # The original retried while (775, 448) is white, but that pixel is 141416 with the dialog up on this
     # version (2026-10-22): retry while the green handle still shows instead.
     slide_until(game, "bonus_stage", lambda: not slider_showing(game))
-    # Bonus Stage 1 is always skipped, as the original skips every stage but 2 and 3: left to the jumper it
-    # never got an orb (its blind jumps fall short of the orb arcs: 0/15 live on 2026-10-26 and 2026-10-28).
-    if skip or stage == 1:
+    if skip:
         do_nothing(game, stage)
+    elif stage == 1:
+        # Left to the jumper it never got a Bonus Sphere (its blind jumps fall short of their arcs: 0/15 live on
+        # 2026-10-26 and 2026-10-28), so its sections are played from a table (bonus_stage1). After the last one
+        # nothing is pressed: the reward run is left alone until the run is back (below), the jumper would hop over
+        # its goblins.
+        # A section that loses its sync with no fail screen is left to run out, as before.
+        if not run_bs1(game):
+            do_nothing(game, stage)
     else:
         game.sleep(3900)
         spirit_boost = game.pixel_is(454, 91, 0xE1E0E2)
@@ -361,7 +348,7 @@ def run_bs2(game: Game, sb: bool) -> None:
 def bs2_section(game: Game, section: Bs2Section, label: str, nudge: bool = False) -> bool:
     """Play one section; False if it ended on the fail screen. `nudge`: the player may be waiting for a key."""
     def failed() -> bool:  # the fail screen, or the stage already over
-        return game.pixel_is(716, 600, 0xAF0000) or game.pixel_is(*RUN_SHOP)
+        return fail_dialog_showing(game) or game.pixel_is(*RUN_SHOP)
 
     sync(game, section, label, nudge)
     game.sleep(section.sync_sleep)
