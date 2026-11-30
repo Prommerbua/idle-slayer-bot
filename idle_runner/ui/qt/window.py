@@ -11,6 +11,7 @@ from idle_runner.ui.i18n import t
 from idle_runner.ui.qt.activity_page import ActivityPage
 from idle_runner.ui.qt.dashboard import DashboardPage
 from idle_runner.ui.qt.page import Page
+from idle_runner.ui.qt.tree_page import TreePage
 
 POLL_MS = 250
 
@@ -35,6 +36,7 @@ class MainWindow(QMainWindow):
         self.pages: dict[str, Page] = {}
 
         self.dashboard = self.add_page(DashboardPage(control, self.refresh))
+        self.tree = self.add_page(TreePage(control, lambda question: self.confirm(question)))
         self.activity = self.add_page(ActivityPage())
         self.show_page(DashboardPage.name)
         self.refresh()
