@@ -5,26 +5,10 @@ from tkinter import ttk
 
 from idle_runner.tree_nodes import NODES, RECOMMENDED_ORDER
 from idle_runner.ui.i18n import node_name, t
+from idle_runner.ui.tree_order import exclude, include, move
 
 ORDER_COLUMNS = ("#", "Node", "Cost (SP)", "Status")
 REST_COLUMNS = ("Node", "Cost (SP)")
-
-
-def move(order: tuple[str, ...], name: str, to: int) -> tuple[str, ...]:
-    """`name` at index `to` (clamped to the list) with the others in their order."""
-    if name not in order:
-        return order
-    rest = [n for n in order if n != name]
-    rest.insert(max(0, min(to, len(rest))), name)
-    return tuple(rest)
-
-
-def include(order: tuple[str, ...], name: str) -> tuple[str, ...]:
-    return order if name in order else (*order, name)
-
-
-def exclude(order: tuple[str, ...], name: str) -> tuple[str, ...]:
-    return tuple(n for n in order if n != name)
 
 
 class TreePage(ttk.Frame):
