@@ -1,12 +1,10 @@
 """The Idle Slayer Bot window (`idle-slayer-bot`, or `python -m idle_runner gui`): start and stop the bot, see what it
 does, change its settings and its Ascension Tree order.
 
-The bot runs as a child process (`run --stop-on-stdin-eof`): closing its stdin stops it like Ctrl+C, on
-Linux and Windows, and it also stops if this window dies. What the dashboard shows comes from the events the
-bot writes to logs/events.jsonl (ui/activity.py).
+The window reaches the bot only through idle_runner/control.py (`BotControl`): starting and stopping it,
+commands, status, events and settings.
 """
 import os
-import queue
 import subprocess
 import sys
 import threading
@@ -18,14 +16,8 @@ from pathlib import Path
 from tkinter import messagebox, ttk
 
 from idle_runner import DONATE_URL, NAME, REPO, __version__
-from idle_runner.blackbox import mark
-from idle_runner.config import Settings, load_settings
-from idle_runner.game import PAUSED_REASON, open_backend
-from idle_runner.log import setup_logging
-from idle_runner.process import self_command
-from idle_runner.state import state_path, update_state
-from idle_runner.stats import summarize
-from idle_runner.ui.activity import EventTail, Session, apply, describe
+from idle_runner.control import BotControl, GameWindow, Settings
+from idle_runner.ui.activity import describe
 from idle_runner.ui.i18n import set_language, t
 from idle_runner.ui.settings_page import SettingsPage
 from idle_runner.ui.theme import ASSETS, PALETTE, apply_theme, panel
@@ -59,79 +51,17 @@ Tree buying stays off until you turn it on. Ascending is on: at a +20% CpS bonus
 30 minutes (Settings, Ascension)."""
 
 
-class BotProcess:
-    """The bot as a child process, with its console output collected by a reader thread."""
-
-    def __init__(self) -> None:
-        self.process: subprocess.Popen[str] | None = None
-        self.lines: queue.Queue[str] = queue.Queue()
-
-    def start(self, config: Path) -> None:
-        self.process = subprocess.Popen(
-            self_command("run", "--config", str(config), "--stop-on-stdin-eof"),
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-            encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8"},
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))  # no console window on Windows
-        threading.Thread(target=self._read, args=(self.process,), daemon=True).start()
-
-    def _read(self, process: subprocess.Popen[str]) -> None:
-        assert process.stdout is not None
-        for line in process.stdout:
-            self.lines.put(line.rstrip("\n"))
-
-    def running(self) -> bool:
-        return self.process is not None and self.process.poll() is None
-
-    def exit_code(self) -> int | None:
-        return None if self.process is None else self.process.poll()
-
-    def send(self, command: str) -> bool:
-        """Send the running bot a command line (process.stop_on_stdin_eof). False if there's no bot to hear it."""
-        if not self.running() or not self.process or not self.process.stdin or self.process.stdin.closed:
-            return False
-        try:
-            self.process.stdin.write(command + "\n")
-            self.process.stdin.flush()
-        except OSError:  # it has just stopped
-            return False
-        return True
-
-    def stop(self) -> None:
-        """Ask the bot to stop (it releases every held key first)."""
-        if self.running() and self.process and self.process.stdin and not self.process.stdin.closed:
-            self.process.stdin.close()
-
-    def stop_and_wait(self, seconds: float = 5) -> None:
-        self.stop()
-        if self.process is not None:
-            try:
-                self.process.wait(timeout=seconds)
-            except subprocess.TimeoutExpired:
-                self.process.kill()
-
-
-class GameProbe:
-    """A read-only look at the game window for the dashboard: never sends input."""
-
-    def __init__(self) -> None:
-        self.backend = None
-
-    def status(self, window_name: str) -> tuple[str, str]:
-        """("ok" | "warning" | "off", text). Never raises."""
-        try:
-            if self.backend is None:
-                self.backend = open_backend(window_name)
-            else:
-                self.backend.find_window()
-            width, height = self.backend.size()
-        except Exception:
-            self.backend = None
-            return "off", t("Idle Slayer isn't running")
-        if (width, height) != (1280, 720):
-            return "warning", t("Idle Slayer's window is {width}×{height}: set it to 1280×720, windowed",
-                                width=width, height=height)
-        return "ok", t("Idle Slayer found, 1280×720")
-
+def game_text(game: GameWindow) -> tuple[str, str]:
+    """("ok" | "warning" | "off", text) for the dashboard's game light."""
+    if game.state == "looking":
+        return "off", t("Looking for Idle Slayer…")
+    if game.state == "missing" or game.size is None:
+        return "off", t("Idle Slayer isn't running")
+    if not game.ok:
+        width, height = game.size
+        return "warning", t("Idle Slayer's window is {width}×{height}: set it to 1280×720, windowed",
+                            width=width, height=height)
+    return "ok", t("Idle Slayer found, 1280×720")
 
 def open_folder(path: Path) -> None:
     path.mkdir(parents=True, exist_ok=True)
@@ -142,8 +72,8 @@ def open_folder(path: Path) -> None:
 
 
 class App:
-    def __init__(self, root: tk.Tk, config_path: Path) -> None:
-        self.root, self.config_path = root, config_path
+    def __init__(self, root: tk.Tk, control: BotControl) -> None:
+        self.root, self.control = root, control
         apply_theme(root)
         root.title(NAME)
         root.geometry("1060x700")
@@ -153,15 +83,7 @@ class App:
             root.iconphoto(True, self.icon)
         except tk.TclError:
             pass
-        self.bot = BotProcess()
-        self.probe = GameProbe()
-        self.session = Session()
         self.feed: deque[tuple[float, str, str]] = deque(maxlen=2000)  # (time, kind, text)
-        self.tail = EventTail(Path("logs") / "events.jsonl")
-        self.started_settings: Settings | None = None
-        self.last_probe = 0.0
-        self.last_output = ""
-        self.game_status = ("off", t("Looking for Idle Slayer…"))
         self.added = 0  # lines ever added to the feed; the texts are redrawn only when it grows
         self.update_tag: str | None = None  # set by the update check's thread, shown by poll()
         self.drawn = -1
@@ -170,7 +92,7 @@ class App:
         self.content = ttk.Frame(root, padding=(24, 20, 24, 16))
         self.content.pack(side="left", fill="both", expand=True)
         self.pages: dict[str, ttk.Frame] = {}
-        self.settings_page = SettingsPage(self.content, config_path, self.settings_saved, self.check_game_settings)
+        self.settings_page = SettingsPage(self.content, control, self.settings_saved, self.check_game_settings)
         self.pages["Settings"] = self.settings_page
         self.tree_page = TreePage(self.content, self.settings_page.tree_order, self.settings_page.set_tree_order)
         self.pages["Tree order"] = self.tree_page
@@ -178,7 +100,6 @@ class App:
                             ("Help", self.build_help)):
             self.pages[name] = ttk.Frame(self.content)
             build(self.pages[name])
-        self.use_log_dir(self.settings_page.settings)
         self.show("Settings" if self.settings_page.load_error else "Dashboard")
         root.protocol("WM_DELETE_WINDOW", self.close)
         threading.Thread(target=self.check_for_update, daemon=True).start()
@@ -319,64 +240,52 @@ class App:
 
     # --- the bot ---
     def start_or_stop(self) -> None:
-        if self.bot.running():
-            self.bot.stop()
+        if self.control.status().running:
+            self.control.stop()
             self.state_detail.configure(text=t("Stopping…"))
             return
         if not self.settings_page.save():
             self.show("Settings")
             return
-        self.started_settings = self.settings_page.settings
-        self.last_output = ""
-        self.bot.start(self.config_path)
+        self.control.start()
         self.refresh()
 
     def restart(self) -> None:
-        self.bot.stop_and_wait()
+        self.control.stop_and_wait()
         self.start_or_stop()
 
     def check_game_settings(self) -> None:
         """The game's settings are checked once a day: check them again, now or at the next Start."""
-        if self.bot.send("check-settings"):
+        if self.control.check_game_settings() == "now":
             text = t("The bot checks the game's settings in a few seconds, while the game is in front.")
         else:
-            update_state(state_path(self.config_path), settings_ok_date=None)
             text = t("The bot checks the game's settings at the next Start.")
         self.settings_page.show_message(text)
 
     def settings_saved(self, settings: Settings) -> None:
-        self.use_log_dir(settings)
         self.refresh()
 
-    def use_log_dir(self, settings: Settings) -> None:
-        self.log_dir = Path(settings.log_dir)
-        path = self.log_dir / "events.jsonl"
-        if path != self.tail.path:
-            self.tail = EventTail(path)
-            self.tail.offset = path.stat().st_size if path.exists() else 0  # this window's runs only
+    @property
+    def log_dir(self) -> Path:
+        return self.control.log_dir
 
     def poll(self) -> None:
-        while not self.bot.lines.empty():
-            line = self.bot.lines.get()
-            self.last_output = line or self.last_output
+        update = self.control.poll()
+        for line in update.output:
             self.add(time.time(), "raw", line)
-        for record in self.tail.read_new():
-            apply(self.session, record)
-            described = describe(record, self.session)
+        for event in update.events:
+            described = describe(event.record, event.run)
             if described:
-                self.add(record.get("ts", time.time()), *described)
+                self.add(event.record.get("ts", time.time()), *described)
         if self.update_tag and not self.update_label.cget("text"):
             self.show_update(self.update_tag)
-        if not self.bot.running() and time.monotonic() - self.last_probe > 2:
-            self.last_probe = time.monotonic()
-            self.game_status = self.probe.status(self.settings_page.settings.window_name)
         self.refresh()
         self.root.after(250, self.poll)
 
     def refresh(self) -> None:
-        running = self.bot.running()
-        s = self.session
-        if running and s.state == "paused" and s.detail == PAUSED_REASON:
+        status = self.control.status()
+        running, s = status.running, status.run
+        if running and status.paused_with_home:
             title, detail = t("Paused"), t("Paused with Home. Press Home to resume.")
         elif running and s.state == "paused":
             title, detail = t("Paused"), t("{reason}. Click the game to resume.", reason=t(s.detail).capitalize())
@@ -386,24 +295,21 @@ class App:
             title, detail = t("Running"), f"{t(s.doing)}…"
         elif running:
             title, detail = t("Running"), t("Playing while the game is in front. Click another window to pause it.")
-        elif self.bot.exit_code() not in (None, 0):
+        elif status.exit_code not in (None, 0):
             title = t("Stopped")
-            detail = self.last_output or t("The bot stopped (exit code {code}).", code=self.bot.exit_code())
+            detail = status.last_output or t("The bot stopped (exit code {code}).", code=status.exit_code)
         else:
             title, detail = t("Stopped"), t("Press Start, then click the game.")
         self.state_label.configure(text=title)
         self.state_detail.configure(text=detail)
         self.start_button.configure(text=t("Stop") if running else t("Start"),
                                     style="Stop.TButton" if running else "Start.TButton")
-        level, text = self.game_status
-        if running:
-            level, text = ("ok", t("Idle Slayer found, 1280×720")) if s.state == "running" else (level, text)
+        level, text = game_text(status.game)
         self.game_led.delete("all")
         self.game_led.create_rectangle(1, 1, 11, 11, width=0, fill={"ok": "#2FD158", "warning": PALETTE.warning}.get(
             level, PALETTE.danger))
         self.game_label.configure(text=text)
-        changed = running and self.started_settings not in (None, self.settings_page.settings)
-        if changed:
+        if status.settings_changed:
             self.restart_bar.pack(fill="x", pady=(12, 0), after=self.start_button.master)
         else:
             self.restart_bar.pack_forget()
@@ -449,15 +355,14 @@ class App:
     # --- other actions ---
     def mark_problem(self) -> None:
         text = self.note.get().strip() or t("(no description)")
-        setup_logging(self.log_dir)
-        folder = mark(self.log_dir, text)
+        folder = self.control.mark_problem(text)
         self.note.delete(0, "end")
         self.add(time.time(), "state", t("Marked: {text} (saved in {folder})", text=text, folder=folder))
         self.refresh()
 
     def buy_now(self) -> None:
         """Ask the running bot to visit the shop at its next slow check, as its timer would."""
-        if self.bot.send("buy-now"):
+        if self.control.buy_now():
             text = t("The bot buys at its next check, in a few seconds.")
         else:
             text = t("Start the bot first: it buys while it runs.")
@@ -465,7 +370,7 @@ class App:
         self.refresh()
 
     def show_stats(self) -> None:
-        for line in summarize(self.log_dir / "events.jsonl"):
+        for line in self.control.statistics():
             self.add(time.time(), "raw", line)
         self.raw.set(True)
         self.render_activity()
@@ -482,10 +387,10 @@ class App:
         self.update_label.bind("<Button-1>", lambda e: webbrowser.open(f"https://github.com/{REPO}/releases"))
 
     def close(self) -> None:
-        if self.bot.running():
+        if self.control.status().running:
             if not messagebox.askyesno(NAME, t("Stop the bot and quit?")):
                 return
-            self.bot.stop_and_wait()
+            self.control.stop_and_wait()
         if self.settings_page.pending:
             self.settings_page.save()
         self.root.destroy()
@@ -495,11 +400,11 @@ def main(config_path: Path) -> int:
     if sys.platform == "win32":
         from idle_runner.win32 import enable_dpi_awareness
         enable_dpi_awareness()  # before any window: crisp text at 125 % or 150 % scaling
-    try:  # the language first: every text is set as the window is built
-        set_language(load_settings(config_path).language if config_path.exists() else "auto")
-    except ValueError:  # the Settings page shows the problem
-        set_language("auto")
+    control = BotControl(config_path)
+    # The language first: every text is set as the window is built. With a broken config the Settings page
+    # shows the problem.
+    set_language("auto" if control.load_error else control.settings.language)
     root = tk.Tk()
-    App(root, config_path)
+    App(root, control)
     root.mainloop()
     return 0
