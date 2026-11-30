@@ -25,3 +25,17 @@ uv run python -m idle_runner         # start the bot with its window
 uv run python -m idle_runner probe   # window info, grab timings, probe.png
 uv run pytest                        # tests
 ```
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues on `Prommerbua/idle-slayer-bot` (never upstream). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
