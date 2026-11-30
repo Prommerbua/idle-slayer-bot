@@ -1,8 +1,12 @@
 import os
 import sys
 import threading
+import uuid
 
-from idle_runner.process import self_command, single_instance, stop_on_stdin_eof
+import pytest
+
+from idle_runner import process
+from idle_runner.process import _hold_port, self_command, single_instance, stop_on_stdin_eof
 
 
 def test_self_command_from_source() -> None:
@@ -28,14 +32,36 @@ def test_stdin_eof_stops() -> None:
     assert stopped.wait(1)
 
 
-def test_second_instance_is_refused() -> None:
-    first = single_instance(port=0)  # any free port
+def test_second_instance_is_refused_by_port() -> None:
+    first = _hold_port(0)  # any free port
     assert first is not None
     port = first.getsockname()[1]
-    assert single_instance(port=port) is None
+    assert _hold_port(port) is None
 
     first.close()  # that bot stopped
-    assert single_instance(port=port) is not None
+    assert _hold_port(port) is not None
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows mutex")
+def test_second_instance_is_refused_by_mutex() -> None:
+    name = rf"Local\IdleSlayerBotTest-{uuid.uuid4()}"
+    first = single_instance(name=name)
+    assert first is not None
+    assert single_instance(name=name) is None
+
+    first.close()  # that bot stopped
+    second = single_instance(name=name)
+    assert second is not None
+    second.close()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows mutex")
+def test_a_reserved_port_does_not_stop_the_bot_on_windows(monkeypatch) -> None:
+    # 2026-11-30: Hyper-V had reserved 52655-52754, the bind of 52671 failed and the bot said another one ran.
+    monkeypatch.setattr(process, "_hold_port", lambda port: pytest.fail("no port on Windows"))
+    held = single_instance(name=rf"Local\IdleSlayerBotTest-{uuid.uuid4()}")
+    assert held is not None
+    held.close()
 
 
 def test_a_command_line_on_stdin_runs_its_action_and_eof_still_stops() -> None:
