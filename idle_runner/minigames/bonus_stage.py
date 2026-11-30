@@ -15,6 +15,7 @@ from idle_runner.log import event
 from idle_runner.minigames.common import slide_until, slider_showing
 from idle_runner.minigames.bs3_reactive import play_section, wait_reward_cleared
 from idle_runner.minigames.bonus_stage1 import run_bs1
+from idle_runner.minigames.fail_screen import RUN_SHOP, fail_dialog_showing, stage_fail, take_second_wind
 
 Moves = tuple[tuple[int, int], ...]
 
@@ -45,14 +46,6 @@ S2_SYNC = (767, 631, 767, 631, 0x151515)
 S2_SYNC_ALSO = (508, 631, 0x151515)
 S3_SYNC = (151, 465, 220, 465, 0xCFBCB8)
 S4_SYNC = (250, 472, 100, 250, 0x0D2030)
-# The run's shop button: the stage is over (bonus_stage waits for it at the end too). A section that runs out of time
-# after Second Wind ends the stage with no fail screen (live 2026-11-02 15:46).
-RUN_SHOP = (1130, 604, 0x989898)
-# The fail dialog's red Close button (next to "Second Wind"). A single pixel (716, 600) AF0000 missed it: in a recorded
-# run the button measured B30000 (porting plan, section 3), so its area is searched with a tolerance.
-FAIL_CLOSE_AREA = (700, 575, 740, 598)
-FAIL_CLOSE_RED = 0xAF0000
-FAIL_CLOSE_TOLERANCE = 20
 
 # Not in the original (measured 2026-11-05, `logs/recordings/2026-11-05-bs2/`). Section 2 has a fixed timer, 29.3 s
 # from "Go!" (27.3 s left at its sync), and its jumps take 29.6 s: the player stood 5-7 s against walls waiting for
@@ -265,30 +258,6 @@ def sync(game: Game, section: Bs2Section, label: str, nudge: bool) -> None:
     game.save_frame(f"sync-{label}")
 
 
-def take_second_wind(game: Game, tag: str) -> bool:
-    """BonusStageRetry: click "Second Wind" (a free retry of the section) when the fail screen offers it."""
-    if game.pixel_is(615, 590, 0x00A400):
-        game.click(560, 600)
-        event(f"{tag} Retry")
-        game.sleep(1000)
-        return True
-    return False
-
-
-def fail_dialog_showing(game: Game) -> bool:
-    """The fail dialog ("Second Wind" / "Close") is up."""
-    return game.pixel_search(*FAIL_CLOSE_AREA, FAIL_CLOSE_RED, variation=FAIL_CLOSE_TOLERANCE) is not None
-
-
-def stage_fail(game: Game, n: int) -> bool:
-    """BonusStageFail: the fail screen is up; close it."""
-    if fail_dialog_showing(game):
-        game.click(716, 600)
-        event(f"BonusStage{n} Failed")
-        return True
-    return False
-
-
 def stage_number(game: Game) -> int:
     """Which bonus stage the start screen ("Swipe to Start") belongs to, read before the swipe.
 
@@ -314,10 +283,11 @@ def bonus_stage(game: Game, skip: bool) -> int:
         do_nothing(game, stage)
     elif stage == 1:
         # Left to the jumper it never got an orb (its blind jumps fall short of the orb arcs: 0/15 live on 2026-10-26
-        # and 2026-10-28), so its sections are played from a table (bonus_stage1). The sections not in the table yet
-        # run out, and the fail screen is closed as before.
-        run_bs1(game)
-        do_nothing(game, stage)
+        # and 2026-10-28), so its sections are played from a table (bonus_stage1). After the last one nothing is
+        # pressed: the reward run is left alone until the run is back (below), the jumper would hop over its goblins.
+        # A section that loses its sync with no fail screen is left to run out, as before.
+        if not run_bs1(game):
+            do_nothing(game, stage)
     else:
         game.sleep(3900)
         spirit_boost = game.pixel_is(454, 91, 0xE1E0E2)
