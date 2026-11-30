@@ -4,6 +4,10 @@ language. No UI toolkit here, so every window can use it.
 from idle_runner.activity import ANOMALIES, DETAIL_FIELDS, MINIGAMES, Session
 from idle_runner.ui.i18n import node_name, t
 
+# The activity feed's filters: the kinds of `describe` each one shows (None: all of them).
+FILTERS = {"Everything": None, "Purchases": {"buy", "quest", "tree"}, "Ascensions": {"ascend"},
+           "Minigames": {"minigame", "box"}, "Problems": {"problem"}}
+
 
 def describe(record: dict, session: Session | None = None) -> tuple[str, str] | None:
     """(kind, text) for the activity feed, in the window's language, or None for events that are only noise. kind

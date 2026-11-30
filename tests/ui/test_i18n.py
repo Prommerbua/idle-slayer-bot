@@ -49,10 +49,10 @@ def test_english_is_the_text_itself_and_spanish_falls_back_to_it(spanish) -> Non
 
 
 def shown_texts() -> set[str]:
-    """Every English text the window can show: the literal t("...") calls in idle_runner/ui and the texts the
+    """Every English text the window can show: the literal t("...") calls in idle_runner/ui (every toolkit) and the texts the
     window passes to t from tables."""
     texts = set()
-    for path in UI.glob("*.py"):
+    for path in UI.rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "t"
                     and node.args and isinstance(node.args[0], ast.Constant)):

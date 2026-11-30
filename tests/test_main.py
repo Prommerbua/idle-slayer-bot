@@ -1,6 +1,7 @@
 import os
 import sys
 import types
+from pathlib import Path
 
 import pytest
 
@@ -93,6 +94,19 @@ def test_no_command_opens_the_window(monkeypatch) -> None:
 
     assert main_module.main([]) == 0
     assert len(opened) == 1
+
+
+@pytest.mark.parametrize(("argv", "window"), [(["gui"], "idle_runner.ui.app"),
+                                               (["gui", "--qt"], "idle_runner.ui.qt.app")])
+def test_gui_opens_the_tkinter_window_or_with_qt_the_pyside6_one(monkeypatch, argv, window) -> None:
+    opened = []
+    for name in ("idle_runner.ui.app", "idle_runner.ui.qt.app"):
+        fake_gui = types.ModuleType(name)
+        fake_gui.main = lambda config, name=name: opened.append((name, config)) or 0
+        monkeypatch.setitem(sys.modules, name, fake_gui)
+
+    assert main_module.main([*argv, "--config", "my.toml"]) == 0
+    assert opened == [(window, Path("my.toml"))]
 
 
 def test_version_flag(capsys) -> None:
