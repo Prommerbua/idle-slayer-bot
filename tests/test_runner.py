@@ -196,6 +196,64 @@ def test_auto_ascend_when_the_sampled_bonus_reaches_its_percent(game, fake, jump
     assert asked == [10]  # the panel stays open when the bonus reaches 10 %, for the ascension
 
 
+def show_souls_multiplier(fake: FakeBackend) -> None:
+    """"13x Souls 00:27" as orange glyph blocks at the top centre (see tests/test_souls_multiplier.py)."""
+    x = 610
+    for w in (4, 6, 6, 0, 6, 7, 7, 2, 6, 0, 6, 6, 2, 6, 6):  # 0: the gap between words
+        if w:
+            fake.paint(x, 150, 0xFFA700, w, 11)
+        x += w + (6 if not w else 2)
+
+
+def postponed(events) -> dict:
+    return next((e for e in events() if e["event"] == "Ascend postponed"), {})
+
+
+def test_auto_ascend_by_timer_waits_while_a_souls_multiplier_is_active(game, fake, jumper, monkeypatch,
+                                                                      events) -> None:
+    runner = Runner(game, replace(Settings(), auto_ascend=True, auto_ascend_minutes=0.1), jumper)
+    ascended = []
+    monkeypatch.setattr(runner.shop, "auto_ascend", lambda: ascended.append(fake.t) is None)
+    show_souls_multiplier(fake)
+    fake.t += 7_000
+    runner.tick()
+
+    assert not ascended
+    assert {"event": "Ascend postponed", "reason": "Souls multiplier"}.items() <= postponed(events).items()
+
+    fake.frame[:] = 0  # the multiplier ran out
+    fake.t += 6_000
+    runner.tick()  # the next slow check
+
+    assert ascended
+
+
+def test_auto_ascend_by_bonus_waits_while_a_souls_multiplier_is_active(game, fake, jumper, monkeypatch,
+                                                                      events) -> None:
+    settings = replace(Settings(), auto_ascend=True, auto_ascend_minutes=60, auto_ascend_percent=10,
+                       ascend_bonus_sample_minutes=0.1)
+    runner = Runner(game, settings, jumper)
+    ascended = []
+    asked = []
+    monkeypatch.setattr(runner.shop, "sample_ascend_bonus", lambda keep_open_at=None: asked.append(keep_open_at)
+                        or 12.0)
+    monkeypatch.setattr(runner.shop, "auto_ascend", lambda: ascended.append(fake.t) is None)
+    show_souls_multiplier(fake)
+    fake.t += 7_000
+    runner.tick()
+
+    assert not ascended
+    assert asked == [None]  # the sample closes the panel again: no ascension follows it
+    assert postponed(events).get("reason") == "Souls multiplier"
+
+    fake.frame[:] = 0
+    fake.t += 7_000
+    runner.tick()  # the next sample
+
+    assert asked == [None, 10]
+    assert ascended
+
+
 def test_focus_loss_mid_routine_aborts_without_more_input(game, fake, jumper, event_names) -> None:
     def lose_focus(action: tuple) -> None:
         if action[0] == "click":
