@@ -14,3 +14,6 @@ class Page(QWidget):
 
     def refresh(self, status: Status) -> None:
         """The bot's status now: called after every poll and after the user starts or stops the bot."""
+
+    def closing(self) -> None:
+        """The window is closing: finish what can't wait (a change not saved yet)."""

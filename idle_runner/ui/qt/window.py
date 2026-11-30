@@ -11,6 +11,7 @@ from idle_runner.ui.i18n import t
 from idle_runner.ui.qt.activity_page import ActivityPage
 from idle_runner.ui.qt.dashboard import DashboardPage
 from idle_runner.ui.qt.page import Page
+from idle_runner.ui.qt.settings_page import SettingsPage
 
 POLL_MS = 250
 
@@ -36,7 +37,8 @@ class MainWindow(QMainWindow):
 
         self.dashboard = self.add_page(DashboardPage(control, self.refresh))
         self.activity = self.add_page(ActivityPage())
-        self.show_page(DashboardPage.name)
+        self.settings_page = self.add_page(SettingsPage(control, lambda question: self.confirm(question)))
+        self.show_page(SettingsPage.name if control.load_error else DashboardPage.name)
         self.refresh()
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.poll)
@@ -77,4 +79,6 @@ class MainWindow(QMainWindow):
                 return
             self.control.stop_and_wait()
         self.timer.stop()
+        for page in self.pages.values():
+            page.closing()
         event.accept()
