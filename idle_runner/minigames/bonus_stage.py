@@ -47,6 +47,11 @@ S4_SYNC = (250, 472, 100, 250, 0x0D2030)
 # The run's shop button: the stage is over (bonus_stage waits for it at the end too). A section that runs out of time
 # after Second Wind ends the stage with no fail screen (live 2026-11-02 15:46).
 RUN_SHOP = (1130, 604, 0x989898)
+# The fail dialog's red Close button (next to "Second Wind"). A single pixel (716, 600) AF0000 missed it: in a recorded
+# run the button measured B30000 (porting plan, section 3), so its area is searched with a tolerance.
+FAIL_CLOSE_AREA = (700, 575, 740, 598)
+FAIL_CLOSE_RED = 0xAF0000
+FAIL_CLOSE_TOLERANCE = 20
 
 # Not in the original (measured 2026-11-05, `logs/recordings/2026-11-05-bs2/`). Section 2 has a fixed timer, 29.3 s
 # from "Go!" (27.3 s left at its sync), and its jumps take 29.6 s: the player stood 5-7 s against walls waiting for
@@ -187,6 +192,7 @@ def holds_unless_stuck(game: Game, moves: Moves, label: str) -> None:
     saved, early = 0.0, 0
     for press_ms, post_ms in moves:
         game.hold(press_ms)
+        post_ms = max(0.0, post_ms - game.extra_hold_ms)  # hold() can't shorten this wait: see Game.longer_holds
         start = game.now()
         if wait_unless_stuck(game, post_ms):
             early += 1
@@ -268,9 +274,14 @@ def take_second_wind(game: Game, tag: str) -> bool:
     return False
 
 
+def fail_dialog_showing(game: Game) -> bool:
+    """The fail dialog ("Second Wind" / "Close") is up."""
+    return game.pixel_search(*FAIL_CLOSE_AREA, FAIL_CLOSE_RED, variation=FAIL_CLOSE_TOLERANCE) is not None
+
+
 def stage_fail(game: Game, n: int) -> bool:
     """BonusStageFail: the fail screen is up; close it."""
-    if game.pixel_is(716, 600, 0xAF0000):
+    if fail_dialog_showing(game):
         game.click(716, 600)
         event(f"BonusStage{n} Failed")
         return True
@@ -361,7 +372,7 @@ def run_bs2(game: Game, sb: bool) -> None:
 def bs2_section(game: Game, section: Bs2Section, label: str, nudge: bool = False) -> bool:
     """Play one section; False if it ended on the fail screen. `nudge`: the player may be waiting for a key."""
     def failed() -> bool:  # the fail screen, or the stage already over
-        return game.pixel_is(716, 600, 0xAF0000) or game.pixel_is(*RUN_SHOP)
+        return fail_dialog_showing(game) or game.pixel_is(*RUN_SHOP)
 
     sync(game, section, label, nudge)
     game.sleep(section.sync_sleep)

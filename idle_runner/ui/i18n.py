@@ -84,6 +84,7 @@ SPANISH: dict[str, str] = {
     "Idle Slayer found, 1280×720": "Idle Slayer encontrado, 1280×720",
     "Paused": "En pausa",
     "{reason}. Click the game to resume.": "{reason}. Haz clic en el juego para seguir.",
+    "Paused with Home. Press Home to resume.": "En pausa con Inicio. Pulsa Inicio para seguir.",
     "Waiting for the game": "Esperando el juego",
     "Its window closed. The bot looks for it every 2 seconds.":
         "Su ventana se cerró. El bot la busca cada 2 segundos.",
@@ -114,7 +115,7 @@ At the first Start of each day the bot reads these settings (then presses Cancel
 one under Problems. Settings, "Check game settings now" reads them again.
 
 The bot only plays while the game window is in front. Click another window to pause it, click the game to
-resume.""": """Antes de empezar, en Idle Slayer:
+resume. On Windows, Home pauses and resumes it from any window.""": """Antes de empezar, en Idle Slayer:
 •  En ventana, 1280×720, en español o en inglés.
 •  Teclas: salto = flecha arriba, impulso = flecha derecha.
 •  En Ajustes: "Desactivar el cursor personalizado" activado; "Confirmar diálogo al activar el portal" y
@@ -125,7 +126,7 @@ En el primer inicio de cada día el bot lee estos ajustes (y después pulsa Canc
 los que estén mal. En Configuración, "Revisar los ajustes del juego ahora" los lee otra vez.
 
 El bot solo juega mientras la ventana del juego está al frente. Haz clic en otra ventana para pausarlo y en el
-juego para seguir.""",
+juego para seguir. En Windows, Inicio lo pausa y lo reanuda desde cualquier ventana.""",
     """What the bot will never do:
 •  Read or change the game's memory, files or network. It only looks at the window and presses keys.
 •  Spend jewels. It presses Buy in the tree only when the game shows enough Slayer Points.
@@ -153,6 +154,7 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
         "(No: cierra la ventana y vuelve a abrirla para verla.)",
     # config.check_ranges, before ui.fields.friendly puts the labels in
     "jump_interval_ms must be 0-300": "jump_interval_ms tiene que estar entre 0 y 300",
+    "extra_hold_ms must be 0-100": "extra_hold_ms tiene que estar entre 0 y 100",
     "circle_portals_count must be 1-9": "circle_portals_count tiene que estar entre 1 y 9",
     "auto_buy_minutes and auto_ascend_minutes must be > 0":
         "auto_buy_minutes y auto_ascend_minutes tienen que ser mayores que 0",
@@ -231,6 +233,11 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "Go for Perfect Chest Hunts": "Buscar Cacerías de Cofres perfectas",
     "Riskier: ignores the life saver until a 2x shows. Turn the x2 x2 Dark Divinity off.":
         "Más arriesgado: ignora el guardián hasta que aparece un x2. Desactiva la Divinidad Oscura x2 x2.",
+    "Longer jumps in minigames": "Saltos más largos en los minijuegos",
+    "Holds every jump in Bonus Stages 2 and 3 and Ascending Heights this much longer, and waits as much less "
+    "after it. Raise it if those jumps fall short. 0 turns it off.":
+        "Mantiene cada salto en las Etapas Bonus 2 y 3 y en Ascending Heights este tiempo más, y espera lo mismo "
+        "menos después. Súbelo si esos saltos se quedan cortos. 0 lo desactiva.",
     "Craft a Souls Compass": "Fabricar una Souls Compass",
     "At a Megahorde with Soul Bonus.": "En una Mega Horda con Bonus de Almas.",
     "Craft a Rage Pill": "Fabricar una Rage Pill",
@@ -313,6 +320,7 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "Game unavailable: {reason}": "Juego no disponible: {reason}",
     # Why the bot paused or stopped a routine (event reasons)
     "game not focused": "el juego no está al frente",
+    "paused with Home": "en pausa con Inicio",
     "the game window is not focused": "la ventana del juego no está al frente",
     "the game window is minimized": "la ventana del juego está minimizada",
     "another window is over the game under the pointer": "otra ventana tapa el juego bajo el puntero",

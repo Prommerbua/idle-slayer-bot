@@ -18,6 +18,11 @@ How long a key (usually Up) stays pressed; for jumps it decides the jump's heigh
 long the character stays up.
 _Avoid_: press time, key duration
 
+**Pause**:
+The user stopping the bot with the Home key (Windows) until Home is pressed again: no input at all, and any
+routine in progress is aborted before its next input. Losing the game's focus also pauses the bot.
+_Avoid_: stop (that ends the bot), halt
+
 **Ceiling jump**:
 A jump that reaches the top of the screen, where its height is capped and only the hold time still matters.
 

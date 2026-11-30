@@ -20,7 +20,7 @@ from tkinter import messagebox, ttk
 from idle_runner import DONATE_URL, NAME, REPO, __version__
 from idle_runner.blackbox import mark
 from idle_runner.config import Settings, load_settings
-from idle_runner.game import open_backend
+from idle_runner.game import PAUSED_REASON, open_backend
 from idle_runner.log import setup_logging
 from idle_runner.process import self_command
 from idle_runner.state import state_path, update_state
@@ -50,7 +50,7 @@ At the first Start of each day the bot reads these settings (then presses Cancel
 one under Problems. Settings, "Check game settings now" reads them again.
 
 The bot only plays while the game window is in front. Click another window to pause it, click the game to
-resume."""
+resume. On Windows, Home pauses and resumes it from any window."""
 SAFETY = """What the bot will never do:
 •  Read or change the game's memory, files or network. It only looks at the window and presses keys.
 •  Spend jewels. It presses Buy in the tree only when the game shows enough Slayer Points.
@@ -255,6 +255,9 @@ class App:
             self.stat_values[name] = ttk.Label(cell, text="–", style="Stat.Panel.TLabel")
             self.stat_values[name].pack(anchor="w")
             ttk.Label(cell, text=t(name), style="Muted.Panel.TLabel").pack(anchor="w")
+        # The bot's "Ascension estimate" line, as it logs it (in English, like the logs).
+        self.estimate_label = ttk.Label(stats, text="", style="Muted.Panel.TLabel")
+        self.estimate_label.pack(anchor="w")
 
         recent = panel(page, t("Latest"))
         recent.outer.pack(fill="both", expand=True)
@@ -373,7 +376,9 @@ class App:
     def refresh(self) -> None:
         running = self.bot.running()
         s = self.session
-        if running and s.state == "paused":
+        if running and s.state == "paused" and s.detail == PAUSED_REASON:
+            title, detail = t("Paused"), t("Paused with Home. Press Home to resume.")
+        elif running and s.state == "paused":
             title, detail = t("Paused"), t("{reason}. Click the game to resume.", reason=t(s.detail).capitalize())
         elif running and s.state == "game lost":
             title, detail = t("Waiting for the game"), t("Its window closed. The bot looks for it every 2 seconds.")
@@ -409,6 +414,7 @@ class App:
                   "Minigames": s.minigames, "Silver boxes": s.boxes, "Problems": s.problems}
         for name, value in values.items():
             self.stat_values[name].configure(text=str(value))
+        self.estimate_label.configure(text=s.estimate)
         self.stat_values["Problems"].configure(foreground=PALETTE.danger_text if s.problems else PALETTE.gold)
         if set(self.tree_page.bought) != s.nodes_bought:
             self.tree_page.set_bought(set(s.nodes_bought))

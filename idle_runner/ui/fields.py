@@ -86,6 +86,10 @@ FIELDS: dict[str, Field] = {
     "perfect_chest_hunt": Field(
         "Go for Perfect Chest Hunts", "Riskier: ignores the life saver until a 2x shows. Turn the x2 x2 Dark "
         "Divinity off.", "Minigames", "toggle"),
+    "extra_hold_ms": Field(
+        "Longer jumps in minigames", "Holds every jump in Bonus Stages 2 and 3 and Ascending Heights this much "
+        "longer, and waits as much less after it. Raise it if those jumps fall short. 0 turns it off.",
+        "Minigames", "int", "ms", 0, 100, 5),
     # Crafting
     "craft_soul_bonus": Field("Craft a Souls Compass", "At a Megahorde with Soul Bonus.", "Crafting", "toggle"),
     "craft_rage_pill": Field("Craft a Rage Pill", "At a Megahorde with Soul Bonus.", "Crafting", "toggle"),

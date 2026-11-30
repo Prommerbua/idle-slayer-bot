@@ -61,6 +61,18 @@ def test_the_dashboard_follows_the_events(window, tmp_path) -> None:
     assert "Bought 3 upgrades" in app.recent.get("1.0", "end")
 
 
+def test_the_dashboard_shows_the_ascension_estimate(window, tmp_path) -> None:
+    app = window()
+    events = tmp_path / "logs" / "events.jsonl"
+    events.parent.mkdir(exist_ok=True)
+    text = "Ascension: 6.4% now -> 10% in ~21 min (~15:25), +0.18%/min"
+    lines = [{"ts": 1.0, "event": "Bot started"}, {"ts": 2.0, "event": "Ascension estimate", "text": text}]
+    events.write_text("".join(json.dumps(line) + "\n" for line in lines), encoding="utf-8")
+    app.poll()
+
+    assert app.estimate_label.cget("text") == text
+
+
 def test_saving_a_setting_writes_the_config(window, tmp_path) -> None:
     app = window()
     app.settings_page.vars["auto_buy_minutes"].set("4")
@@ -183,3 +195,24 @@ def test_buy_now_with_the_bot_stopped_says_so(window) -> None:
     app.buy_button.invoke()
 
     assert "Start" in app.feed[-1][2]
+
+
+@pytest.mark.parametrize("record", [{"event": "Paused: paused with Home"},
+                                    {"event": "Game unavailable", "reason": "paused with Home"}])
+def test_the_dashboard_shows_the_home_pause(window, tmp_path, monkeypatch, record) -> None:
+    app = window()
+    monkeypatch.setattr(app.bot, "running", lambda: True)
+    events = tmp_path / "logs" / "events.jsonl"
+    events.parent.mkdir(exist_ok=True)
+    with events.open("a", encoding="utf-8") as f:
+        f.write(json.dumps({"ts": 1.0, "event": "Bot started"}) + "\n")
+        f.write(json.dumps({"ts": 2.0, **record}) + "\n")
+    app.poll()
+
+    assert app.state_label.cget("text") == "Paused"
+    assert app.state_detail.cget("text") == "Paused with Home. Press Home to resume."
+
+    with events.open("a", encoding="utf-8") as f:
+        f.write(json.dumps({"ts": 3.0, "event": "Resumed"}) + "\n")
+    app.poll()
+    assert app.state_label.cget("text") == "Running"

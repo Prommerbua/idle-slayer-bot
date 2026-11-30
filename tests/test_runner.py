@@ -196,6 +196,64 @@ def test_auto_ascend_when_the_sampled_bonus_reaches_its_percent(game, fake, jump
     assert asked == [10]  # the panel stays open when the bonus reaches 10 %, for the ascension
 
 
+def show_souls_multiplier(fake: FakeBackend) -> None:
+    """"13x Souls 00:27" as orange glyph blocks at the top centre (see tests/test_souls_multiplier.py)."""
+    x = 610
+    for w in (4, 6, 6, 0, 6, 7, 7, 2, 6, 0, 6, 6, 2, 6, 6):  # 0: the gap between words
+        if w:
+            fake.paint(x, 150, 0xFFA700, w, 11)
+        x += w + (6 if not w else 2)
+
+
+def postponed(events) -> dict:
+    return next((e for e in events() if e["event"] == "Ascend postponed"), {})
+
+
+def test_auto_ascend_by_timer_waits_while_a_souls_multiplier_is_active(game, fake, jumper, monkeypatch,
+                                                                      events) -> None:
+    runner = Runner(game, replace(Settings(), auto_ascend=True, auto_ascend_minutes=0.1), jumper)
+    ascended = []
+    monkeypatch.setattr(runner.shop, "auto_ascend", lambda: ascended.append(fake.t) is None)
+    show_souls_multiplier(fake)
+    fake.t += 7_000
+    runner.tick()
+
+    assert not ascended
+    assert {"event": "Ascend postponed", "reason": "Souls multiplier"}.items() <= postponed(events).items()
+
+    fake.frame[:] = 0  # the multiplier ran out
+    fake.t += 6_000
+    runner.tick()  # the next slow check
+
+    assert ascended
+
+
+def test_auto_ascend_by_bonus_waits_while_a_souls_multiplier_is_active(game, fake, jumper, monkeypatch,
+                                                                      events) -> None:
+    settings = replace(Settings(), auto_ascend=True, auto_ascend_minutes=60, auto_ascend_percent=10,
+                       ascend_bonus_sample_minutes=0.1)
+    runner = Runner(game, settings, jumper)
+    ascended = []
+    asked = []
+    monkeypatch.setattr(runner.shop, "sample_ascend_bonus", lambda keep_open_at=None: asked.append(keep_open_at)
+                        or 12.0)
+    monkeypatch.setattr(runner.shop, "auto_ascend", lambda: ascended.append(fake.t) is None)
+    show_souls_multiplier(fake)
+    fake.t += 7_000
+    runner.tick()
+
+    assert not ascended
+    assert asked == [None]  # the sample closes the panel again: no ascension follows it
+    assert postponed(events).get("reason") == "Souls multiplier"
+
+    fake.frame[:] = 0
+    fake.t += 7_000
+    runner.tick()  # the next sample
+
+    assert asked == [None, 10]
+    assert ascended
+
+
 def test_focus_loss_mid_routine_aborts_without_more_input(game, fake, jumper, event_names) -> None:
     def lose_focus(action: tuple) -> None:
         if action[0] == "click":
@@ -637,7 +695,7 @@ def test_the_main_loop_never_clicks_second_wind(game, fake, jumper) -> None:
     # The same green is the Ascend dialog's "Yes" (client 493-624 x 525-578).
     runner = Runner(game, Settings(), jumper)
     fake.paint(615, 590, 0x00A400)
-    fake.paint(716, 600, 0xAF0000)
+    fake.paint(716, 590, 0xAF0000)
     runner.tick()
 
     assert (560, 600) not in fake.clicks()
@@ -864,3 +922,125 @@ def test_buy_now_waits_for_a_minigame(game, fake, jumper, monkeypatch) -> None:
     fake.t += 6_000
     runner.tick()
     assert calls == ["bonus stage", "buy"]
+
+
+def test_the_home_pause_stops_input_and_is_logged_until_resumed(game, fake, jumper, event_names) -> None:
+    fake.paint(650, 36, 0xCA9700)  # a Silver Box the bot would click
+    runner = Runner(game, Settings(), jumper)
+    game.pause.toggle()
+    runner.tick()
+    runner.tick()
+
+    assert fake.clicks() == []
+    assert event_names().count("Paused: paused with Home") == 1
+
+    game.pause.toggle()
+    runner.tick()
+
+    assert (644, 49) in fake.clicks()
+    assert event_names()[-2:] == ["Resumed", "Silver Box Collected"]
+
+
+def test_pausing_mid_routine_aborts_it_before_its_next_input(game, fake, jumper, event_names) -> None:
+    def pause_on_click(action: tuple) -> None:
+        if action[0] == "click" and not game.pause.paused:
+            game.pause.toggle()
+
+    fake.on_action = pause_on_click
+    runner = Runner(game, Settings(), jumper)
+    fake.t += 6_000  # the first slow check reads the game settings: its first click opens the shop
+    with pytest.raises(GameUnavailable, match="paused"):
+        runner.tick()
+
+    assert fake.clicks() == [(1163, 655)]
+    assert "routine_abort" in event_names()
+
+
+@pytest.mark.parametrize("resumed", [False, True])
+def test_a_pause_while_reading_the_ascend_bonus_never_ends_in_an_ascension(game, fake, jumper, monkeypatch,
+                                                                         event_names, resumed: bool) -> None:
+    settings = replace(Settings(), auto_ascend=True, auto_ascend_minutes=60, auto_ascend_percent=10,
+                       ascend_bonus_sample_minutes=0.1)
+    runner = Runner(game, settings, jumper)
+    monkeypatch.setattr(runner_module, "check_game_settings", lambda g, shop: True)
+    monkeypatch.setattr(runner_module, "send_minions", lambda g: Visit([], False))
+    inputs_before: list[int] = []
+
+    def read_while_paused(keep_open_at: float | None = None) -> float:
+        game.pause.toggle()  # Home, while the bonus is being read
+        if resumed:
+            game.pause.toggle()  # and Home again before the next input
+        inputs_before.append(len(fake.actions))
+        return 12.0  # over auto_ascend_percent: the bot would ascend now
+
+    monkeypatch.setattr(runner.shop, "sample_ascend_bonus", read_while_paused)
+    fake.t += 7_000
+    with pytest.raises(GameUnavailable, match="paused"):
+        runner.tick()
+
+    assert inputs_before and len(fake.actions) == inputs_before[0]  # nothing sent after the pause
+    assert "Ascended" not in event_names()
+
+
+def test_each_ascend_bonus_reading_logs_the_ascension_estimate(game, fake, jumper, events, monkeypatch) -> None:
+    settings = replace(Settings(), auto_ascend=True, auto_ascend_minutes=600, auto_ascend_percent=10,
+                       ascend_bonus_sample_minutes=1)
+    runner = Runner(game, settings, jumper)
+    readings = iter([4.6, 6.4])
+    monkeypatch.setattr(runner.shop, "sample_ascend_bonus", lambda keep_open_at=None: next(readings))
+    fake.t += 7_000
+    runner.tick()
+    fake.t += 10 * 60_000  # the next reading ~10 minutes later (the start's other checks take some fake time)
+    runner.tick()
+
+    estimates = [record for record in events() if record["event"] == "Ascension estimate"]
+    assert estimates[0]["text"] == "Ascension: 4.6% now -> 10%, too few readings for an estimate"
+    assert estimates[1]["text"].startswith("Ascension: 6.4% now -> 10% in ~20 min (~")
+    assert estimates[1]["text"].endswith("), +0.18%/min")
+    assert estimates[1]["minutes"] == pytest.approx(20, abs=0.5)
+
+
+def test_the_ascension_estimate_starts_over_after_the_bot_ascends(game, fake, jumper, events, monkeypatch) -> None:
+    settings = replace(Settings(), auto_ascend=True, auto_ascend_minutes=600, auto_ascend_percent=10,
+                       ascend_bonus_sample_minutes=1, post_ascend_first_buy_seconds=0)
+    runner = Runner(game, settings, jumper)
+    readings = iter([9.0, 10.0, 10.2])  # no drop after the ascension: only the ascension starts it over
+    monkeypatch.setattr(runner.shop, "sample_ascend_bonus", lambda keep_open_at=None: next(readings))
+    monkeypatch.setattr(runner.shop, "auto_ascend", lambda: True)
+    for _ in range(3):
+        fake.t += 2 * 60_000
+        runner.tick()
+
+    texts = [record["text"] for record in events() if record["event"] == "Ascension estimate"]
+    assert texts[-1] == "Ascension: 10.2% now -> 10%, too few readings for an estimate"
+
+
+def two_jumps(g: Game) -> list[float]:
+    """Hold Up 100 ms then wait 400 ms, then hold it 80 ms; (first held ms, press to press ms, last held ms)."""
+    times: list[float] = []
+    g.backend.on_action = lambda a: times.append(g.backend.t) if a[0] == "key" else None
+    g.hold(100, 400)
+    g.hold(80, 0)
+    g.backend.on_action = None
+    return [times[1] - times[0], times[2] - times[0], times[3] - times[2]]
+
+
+@pytest.mark.parametrize("minigame", ["bonus_stage", "ascending_heights"])
+def test_minigame_jumps_are_held_longer_by_the_setting(game, fake, jumper, monkeypatch, minigame: str) -> None:
+    jumps: list[list[float]] = []
+    monkeypatch.setattr(runner_module, minigame, lambda g, *_: jumps.append(two_jumps(g)))
+    if minigame == "bonus_stage":
+        fake.paint(660, 254, 0xFFE737)
+        fake.paint(638, 236, 0xFFBB31)
+    else:
+        fake.paint(671, 213, 0xC2F4F9)
+        fake.paint(637, 300, 0xFFCC66)
+    runner = Runner(game, replace(Settings(), extra_hold_ms=20), jumper)
+    fake.t += 6_000
+    runner.tick()
+    after = two_jumps(game)  # outside the minigame
+
+    (held, press_to_press, last), = jumps
+    assert 120 <= held < 125 and 500 <= press_to_press < 505 and 100 <= last < 105
+    held, press_to_press, last = after
+    assert 100 <= held < 105 and 500 <= press_to_press < 505 and 80 <= last < 85

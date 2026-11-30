@@ -3,9 +3,10 @@ import dataclasses
 import signal
 import threading
 from collections.abc import Callable
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
+from idle_runner.ascension_estimate import AscensionEstimator
 from idle_runner.actions import (BIDIMENSIONAL_STAFF, DIMENSIONAL_STAFF, RAGE_PILL, SOUL_COMPASS,
                                  box_on_screen, buy_temp_item, close_all, soul_bonus_active)
 from idle_runner.coins import read_coins
@@ -21,9 +22,10 @@ from idle_runner.minigames.ascending_heights import ascending_heights
 from idle_runner.portals import portal_ready, take_portal
 from idle_runner.repeater import Repeater
 from idle_runner.shop import Shop
+from idle_runner.souls_multiplier import souls_multiplier_active
 from idle_runner.state import load_state, update_state
 from idle_runner.tree import Tree
-from idle_runner.game import GameUnavailable, WindowGone
+from idle_runner.game import PAUSED_REASON, GameUnavailable, WindowGone
 
 EXPECTED_SIZE = (1280, 720)
 WINDOW_RETRY_MS = 2000  # how often to look for the game window again after it is gone
@@ -83,6 +85,8 @@ class Runner:
         self.timer_ascend = now
         # Sampled at the first slow check: each start put it off a full interval (2026-11-19, +50 % left waiting).
         self.timer_bonus_sample = float("-inf")
+        self.estimate = AscensionEstimator(settings.auto_ascend_percent
+                                           if settings.auto_ascend and settings.auto_ascend_percent else None)
         self.buy_minutes: float = settings.auto_buy_minutes  # $iAutoBuyTempTimer
         self.portal_count = settings.circle_portals_count
         self.last_rage = -RAGE_HOLDOFF_MS  # when the last horde was raged at
@@ -151,7 +155,9 @@ class Runner:
         g, s = self.game, self.s
         g.sleep(40)
         size = g.refresh_size()
-        if size != EXPECTED_SIZE:
+        if g.pause.paused:
+            reason = PAUSED_REASON
+        elif size != EXPECTED_SIZE:
             reason = f"window is {size[0]}x{size[1]}, expected 1280x720"
         elif not g.is_active():
             reason = "game not focused"
@@ -160,7 +166,9 @@ class Runner:
         if reason:
             if reason != self.paused_reason:
                 event(f"Paused: {reason}")
-                if size != EXPECTED_SIZE:
+                if reason == PAUSED_REASON:
+                    log.info("paused: press Home to resume")
+                elif size != EXPECTED_SIZE:
                     log.warning("paused: %s (no pixel check can match at this size)", reason)
                 self.paused_reason = reason
             self.unavailable_reason = None  # the pause explains it; its "Resumed" covers both
@@ -169,6 +177,7 @@ class Runner:
         if self.paused_reason:
             event("Resumed")
             self.paused_reason = None
+        g.mark_pauses()  # a Pause from here on stops this tick's input, even if Home resumes before it
 
         # --- fast checks ---
         # Silver box. Its button pulses B78800 -> F8BB00 about once a second; the original's exact CA9700 is
@@ -213,7 +222,7 @@ class Runner:
                     ok = self._routine("check_game_settings", lambda: check_game_settings(g, self.shop))
                     update_state(self.state, settings_ok_date=today if ok else None)
             if g.pixel_is(660, 254, 0xFFE737) and g.pixel_is(638, 236, 0xFFBB31):  # bonus stage
-                self._routine("bonus_stage", lambda: bonus_stage(g, s.skip_bonus_stage))
+                self._minigame("bonus_stage", lambda: bonus_stage(g, s.skip_bonus_stage))
             if (g.pixel_is(639, 224, 0xFF878A) and g.pixel_is(634, 224, 0xF263BD)
                     and g.pixel_is(644, 224, 0xFFF38F)):  # boss fight
                 if g.pixel_is(30, 690, 0x0B0303):
@@ -221,7 +230,7 @@ class Runner:
                 else:
                     self._routine("boss_victor", lambda: boss_fight_victor(g))
             if g.pixel_is(671, 213, 0xC2F4F9) and g.pixel_search(640, 240, 634, 640, 0xFFCC66):  # ascending heights
-                self._routine("ascending_heights", lambda: ascending_heights(g))
+                self._minigame("ascending_heights", lambda: ascending_heights(g))
             if s.circle_portals and portal_ready(g):
                 self._routine("circle_portals", lambda: take_portal(g, self.portal_count))
                 self.portal_count = self.portal_count % 9 + 1
@@ -236,28 +245,30 @@ class Runner:
             elif self.retry_buy_at is not None and g.now() >= self.retry_buy_at:
                 self.buy()
             bonus = None
+            souls = None  # whether a Souls multiplier is active, looked at once per slow check when needed
             if (s.ascend_bonus_sample_minutes
                     and g.now() - self.timer_bonus_sample > s.ascend_bonus_sample_minutes * 60_000
                     and self._clear_of_boxes("ascend_bonus_sample")):
                 keep_open = s.auto_ascend_percent if s.auto_ascend and s.auto_ascend_percent else None
+                if keep_open is not None:  # looked at before the sample opens the panel, not over it
+                    souls = souls_multiplier_active(g)
+                    if souls:
+                        keep_open = None  # no ascension follows this sample
                 bonus = self._routine("ascend_bonus_sample",
                                       lambda: self.shop.sample_ascend_bonus(keep_open_at=keep_open))
                 self.timer_bonus_sample = g.now()  # only once it was read: one cut short is taken again
+                if bonus is not None:
+                    self.log_estimate(bonus)
             # Not in the original: also ascend once the bonus reaches auto_ascend_percent (the wiki's rule).
             reached = bool(s.auto_ascend_percent) and bonus is not None and bonus >= s.auto_ascend_percent
             # When the bonus is reached the sample left the panel open for this: no new panel, so no box check.
             if s.auto_ascend and (reached or (g.now() - self.timer_ascend > s.auto_ascend_minutes * 60_000
                                               and self._clear_of_boxes("auto_ascend"))):
-                if reached:
-                    event("Ascend bonus reached", percent=bonus)
-                self.timer_ascend = g.now()
-                self.shop.loop_amount = 0  # the original left this at its last value
-                ascended = self._routine("auto_ascend", self.shop.auto_ascend)
-                self.tree_due = self.tree_due or ascended
-                if ascended and s.post_ascend_first_buy_seconds:
-                    self.timer_buy = g.now()
-                    self.buy_minutes = s.post_ascend_first_buy_seconds / 60
-                    event("Post-ascend buy ramp", first_buy_seconds=s.post_ascend_first_buy_seconds)
+                if souls if souls is not None else souls_multiplier_active(g):
+                    # Ascending would waste it: the timer stays due, so the next slow check tries again.
+                    event("Ascend postponed", reason="Souls multiplier")
+                else:
+                    self.auto_ascend(bonus if reached else None)
             if s.auto_buy_tree and self.tree_due and self._clear_of_boxes("buy_tree"):  # not in the original
                 self.tree_due = False
                 self._routine("buy_tree", self.tree.buy)
@@ -278,6 +289,28 @@ class Runner:
                     self.minions_due = True
                 if visit.box:  # cut short: the rest of the list once the jumper has the box
                     self.minions_due = True
+
+    def log_estimate(self, bonus: float) -> None:
+        """The ascension estimate after each ascension bonus reading: in the log, and as the window's status."""
+        estimate = self.estimate.add(self.game.now(), bonus)
+        event("Ascension estimate", percent=bonus, target=estimate.target, rate=estimate.rate,
+              minutes=estimate.minutes, text=estimate.line(datetime.now()))
+
+    def auto_ascend(self, reached: float | None) -> None:
+        """Ascend; `reached` is the sampled ascension bonus when that, not the timer, is why."""
+        g, s = self.game, self.s
+        if reached is not None:
+            event("Ascend bonus reached", percent=reached)
+        self.timer_ascend = g.now()
+        self.shop.loop_amount = 0  # the original left this at its last value
+        ascended = self._routine("auto_ascend", self.shop.auto_ascend)
+        self.tree_due = self.tree_due or ascended
+        if ascended:
+            self.estimate.reset()
+        if ascended and s.post_ascend_first_buy_seconds:
+            self.timer_buy = g.now()
+            self.buy_minutes = s.post_ascend_first_buy_seconds / 60
+            event("Post-ascend buy ramp", first_buy_seconds=s.post_ascend_first_buy_seconds)
 
     def buy(self) -> None:
         """AutoUpgrade; if a Random Box stopped it or the shop didn't open, buy again in BOX_RETRY_MS
@@ -352,3 +385,8 @@ class Runner:
         """SyncProcess(False) ... SyncProcess(True) around `fn`, with timing logs."""
         with self.jumper.paused(), self.game.routine(name):
             return fn()
+
+    def _minigame[T](self, name: str, fn: Callable[[], T]) -> T:
+        """A routine whose jumps are held `extra_hold_ms` longer (Bonus Stages 2 and 3, Ascending Heights)."""
+        with self.game.longer_holds(self.s.extra_hold_ms):
+            return self._routine(name, fn)
