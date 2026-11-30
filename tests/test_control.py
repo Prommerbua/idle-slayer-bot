@@ -42,23 +42,37 @@ def test_the_interface_loads_no_ui_toolkit() -> None:
     assert out.strip() == "[]"
 
 
+PACKAGE = Path(control_module.__file__).parent
+UI = PACKAGE / "ui"
+
+
+def imports(path: Path) -> set[str]:
+    """The modules a source file imports."""
+    found = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            found.add(node.module)
+        elif isinstance(node, ast.Import):
+            found |= {alias.name for alias in node.names}
+    return found
+
+
 def test_the_window_reaches_the_bot_only_through_the_interface() -> None:
     # Besides the interface, the window may use the package's names and static game data, the Windows DPI call,
-    # and its own modules (ui/activity.py, toolkit-free, is the run model the interface reports with).
-    allowed = {"idle_runner", "idle_runner.control", "idle_runner.tree_nodes", "idle_runner.win32"}
-    ui = Path(control_module.__file__).parent / "ui"
-    used = set()
-    for path in ui.glob("*.py"):
-        if path.name == "activity.py":
-            continue
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if isinstance(node, ast.ImportFrom) and node.module and node.module.startswith("idle_runner"):
-                used.add((path.name, node.module))
-            elif isinstance(node, ast.Import):
-                used |= {(path.name, alias.name) for alias in node.names if alias.name.startswith("idle_runner")}
+    # the run model the interface reports with (activity.py, toolkit-free) and its own modules, in every toolkit.
+    allowed = {"idle_runner", "idle_runner.control", "idle_runner.activity", "idle_runner.tree_nodes",
+               "idle_runner.win32"}
+    used = {(path.relative_to(UI).as_posix(), module) for path in UI.rglob("*.py") for module in imports(path)
+            if module.startswith("idle_runner")}
 
     assert {(name, module) for name, module in used
             if module not in allowed and not module.startswith("idle_runner.ui")} == set()
+
+
+def test_only_the_window_imports_pyside6() -> None:
+    outside = [path for path in PACKAGE.rglob("*.py") if UI not in path.parents]
+
+    assert [path.name for path in outside if any(module.split(".")[0] == "PySide6" for module in imports(path))] == []
 
 
 def control_with(tmp_path, config_text: str = "") -> BotControl:

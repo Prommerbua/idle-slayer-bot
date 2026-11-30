@@ -14,6 +14,7 @@ classifiers = [
 requires-python = ">=3.12"
 dependencies = [
     "numpy>=2.0",
+    "pyside6-essentials>=6.12.0",
     "python-xlib>=0.33; sys_platform == 'linux'",
 ]
 
@@ -22,7 +23,10 @@ Homepage = "https://github.com/santiguti/idle-slayer-bot"
 Issues = "https://github.com/santiguti/idle-slayer-bot/issues"
 
 [project.optional-dependencies]
-dev = ["pytest>=8.3"]
+dev = [
+    "pytest>=8.3",
+    "pytest-qt>=4.5.0",
+]
 build = ["pyinstaller>=6.10", "pillow>=11"]  # CI only: the Windows exe (.github/workflows/release.yml)
 
 [build-system]

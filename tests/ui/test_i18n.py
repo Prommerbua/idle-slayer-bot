@@ -11,7 +11,7 @@ from idle_runner.blackbox import ANOMALIES
 from idle_runner.config import Settings, check_ranges
 from idle_runner.game_settings import SETTINGS
 from idle_runner.ui import app, i18n, tree_page
-from idle_runner.ui.activity import DOING, MINIGAMES
+from idle_runner.activity import DOING, MINIGAMES
 from idle_runner.ui.fields import CARDS, FIELDS
 from idle_runner.ui.i18n import SPANISH, set_language, system_language, t
 
