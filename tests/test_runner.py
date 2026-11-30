@@ -695,7 +695,7 @@ def test_the_main_loop_never_clicks_second_wind(game, fake, jumper) -> None:
     # The same green is the Ascend dialog's "Yes" (client 493-624 x 525-578).
     runner = Runner(game, Settings(), jumper)
     fake.paint(615, 590, 0x00A400)
-    fake.paint(716, 600, 0xAF0000)
+    fake.paint(716, 590, 0xAF0000)
     runner.tick()
 
     assert (560, 600) not in fake.clicks()

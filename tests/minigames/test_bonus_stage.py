@@ -5,7 +5,7 @@ import pytest
 
 import idle_runner.minigames.bonus_stage as bonus_stage_module
 from idle_runner.minigames.bonus_stage import (BS2_SECTIONS, BS2_SB_SECTIONS, REWARD_GONE_MS, SHOOT_MS, UNSTICK_MS,
-                                               bonus_stage, bs2_section, bs3_section1, bs3_section2, bs3_section4, reward_shown, run_bs2, run_bs3,
+                                               bonus_stage, bs2_section, fail_dialog_showing, bs3_section1, bs3_section2, bs3_section4, reward_shown, run_bs2, run_bs3,
                                                stage_number)
 from idle_runner.minigames.common import slider_showing
 from tests.fakes import read_png
@@ -14,7 +14,7 @@ FIXTURES = Path(__file__).parents[1] / "fixtures" / "bonus_stage"
 
 
 def test_bs2_stops_and_logs_when_the_stage_fails(game, fake, event_names) -> None:
-    fake.paint(716, 600, 0xAF0000)  # the fail screen's close button
+    fake.paint(716, 590, 0xAF0000)  # the fail screen's close button
     run_bs2(game, sb=False)
 
     names = event_names()
@@ -58,7 +58,7 @@ def test_bs3_gives_up_after_the_second_failure(game) -> None:
 
 
 def test_skip_bonus_stage_waits_for_the_fail_screen(game, fake, event_names) -> None:
-    fake.paint(716, 600, 0xAF0000)
+    fake.paint(716, 590, 0xAF0000)
     bonus_stage(game, skip=True)
 
     names = event_names()
@@ -68,7 +68,7 @@ def test_skip_bonus_stage_waits_for_the_fail_screen(game, fake, event_names) -> 
 def test_bonus_stage_returns_once_the_run_is_back(game, fake) -> None:
     # Live 2026-10-28 20:17: the reward run, "Bonus Stage Completed!" and the fade lasted 14 s after the last
     # section, and the shop and ascension clicks made meanwhile all failed. The shop button's grey tells the run.
-    fake.paint(716, 600, 0xAF0000)
+    fake.paint(716, 590, 0xAF0000)
     grab = fake.grab
 
     def run_back_at_10_s(x: int, y: int, w: int, h: int):
@@ -90,7 +90,7 @@ def test_bs3_sync_timeouts_are_logged(game, fake, events) -> None:
 
 
 def test_skipped_bonus_stage_saves_the_end_frame(game, fake, events) -> None:
-    fake.paint(716, 600, 0xAF0000)
+    fake.paint(716, 590, 0xAF0000)
     bonus_stage(game, skip=True)
 
     labels = [r["label"] for r in events() if r["event"] == "frame"]
@@ -98,14 +98,14 @@ def test_skipped_bonus_stage_saves_the_end_frame(game, fake, events) -> None:
 
 
 def test_bs2_takes_second_wind_and_reruns_the_failed_section(game, fake, event_names) -> None:
-    fake.paint(716, 600, 0xAF0000)  # fail screen: Close button...
+    fake.paint(716, 590, 0xAF0000)  # fail screen: Close button...
     fake.paint(615, 590, 0x00A400)  # ...and the Second Wind button
     for x, y, color in ((220, 465, 0xCFBCB8), (767, 631, 0x151515), (508, 631, 0x151515), (200, 400, 0x0D2030)):
         fake.paint(x, y, color)  # every section's sync marker, so the test doesn't wait out timeouts
 
     def second_wind(action: tuple) -> None:
         if action == ("click", 560 - 8, 600 - 31):  # Second Wind: the dialog closes
-            fake.paint(716, 600, 0)
+            fake.paint(716, 590, 0)
             fake.paint(615, 590, 0)
 
     fake.on_action = second_wind
@@ -118,7 +118,7 @@ def test_bs2_takes_second_wind_and_reruns_the_failed_section(game, fake, event_n
 
 
 def test_bs2_closes_the_fail_screen_when_the_rerun_fails_too(game, fake, event_names) -> None:
-    fake.paint(716, 600, 0xAF0000)
+    fake.paint(716, 590, 0xAF0000)
     fake.paint(615, 590, 0x00A400)  # stays up: the rerun fails as well
     run_bs2(game, sb=False)
 
@@ -163,7 +163,7 @@ def test_slider_showing_on_recorded_frames(game, fake, name: str, showing: bool)
 def test_swipe_retried_while_the_slider_shows(game, fake, event_names) -> None:
     # The original retried while (775, 448) was white; on this version that pixel is 141416 with the dialog up.
     fake.paint(442, 560, 0x007E00)  # the handle, top left
-    fake.paint(716, 600, 0xAF0000)  # the fail screen that ends the skipped stage
+    fake.paint(716, 590, 0xAF0000)  # the fail screen that ends the skipped stage
     swipes = []
 
     def handle_stays_after_the_first_swipe(action: tuple) -> None:
@@ -181,7 +181,7 @@ def test_swipe_retried_while_the_slider_shows(game, fake, event_names) -> None:
 
 def test_one_swipe_is_enough_when_the_slider_goes(game, fake) -> None:
     fake.paint(442, 560, 0x007E00)
-    fake.paint(716, 600, 0xAF0000)
+    fake.paint(716, 590, 0xAF0000)
     fake.on_action = lambda a: fake.paint(442, 560, 0) if a == ("click", 840 - 8, 560 - 31) else None
     bonus_stage(game, skip=True)
 
@@ -207,7 +207,7 @@ def test_bonus_stage_1_is_skipped_and_its_second_wind_declined(game, fake, event
         if action[0] == "click" and action[1:] != (716 - 8, 600 - 31):
             fake.frame.fill(0)
             fake.paint(615, 590, 0x00A400)  # Second Wind
-            fake.paint(716, 600, 0xAF0000)  # Close
+            fake.paint(716, 590, 0xAF0000)  # Close
 
     fake.on_action = fail_screen_after_the_swipe
     assert bonus_stage(game, skip=skip) == 1
@@ -545,3 +545,22 @@ def test_bs3_s2_waits_for_section_1s_reward_to_clear_before_its_sync(game, fake)
     bs3_section2(game, False)
 
     assert first_up and first_up[0] >= 4000
+
+
+# --- Fail dialog ("Second Wind" / "Close"), porting plan section 3 ---
+
+@pytest.mark.parametrize("close_red", [0xAF0000, 0xB30000])  # B30000: measured in a recorded run
+def test_the_fail_dialog_is_found_by_its_close_button_within_tolerance(game, fake, close_red: int) -> None:
+    fake.paint(706, 584, close_red, w=20, h=10)  # a patch of the Close button, away from (716, 600)
+    assert fail_dialog_showing(game)
+
+
+def test_no_fail_dialog_on_a_normal_bonus_stage_frame(game, fake) -> None:
+    fake.frame[:] = read_png(FIXTURES / "playing-bs2.png")
+    assert not fail_dialog_showing(game)
+
+
+def test_bs2_closes_a_fail_dialog_whose_button_is_off_by_a_few_shades(game, fake, event_names) -> None:
+    fake.paint(706, 584, 0xB30000, w=20, h=10)
+    run_bs2(game, sb=False)
+    assert "BonusStage2 Failed" in event_names()
