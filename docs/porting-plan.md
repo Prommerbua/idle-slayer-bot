@@ -143,4 +143,4 @@ The AutoIt bot kept jumping/boosting/shooting while auto upgrade used the shop a
 check, and paused only right before ascending. This bot pauses the jumper for every routine and also waits
 for Random Boxes before opening panels. Only try this as an option.
 
-Now the setting `keep_jumping_in_menus` (off by default, #13). Whether it helps still needs a human watching the game.
+Now the setting `keep_jumping_in_menus` (off by default, #13). It covers the jumper only: the waits for Random Boxes stay. Whether it helps still needs a human watching the game.
