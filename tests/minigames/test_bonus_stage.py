@@ -198,10 +198,8 @@ def test_the_stage_is_told_from_its_start_screen(game, fake, frame: str, stage: 
     assert stage_number(game) == stage
 
 
-@pytest.mark.parametrize("skip", [False, True])
-def test_bonus_stage_1_is_skipped_and_its_second_wind_declined(game, fake, event_names, skip: bool) -> None:
-    # Left to the jumper it never got an orb: its blind jumps fall short of the orb arcs (0/15 in every
-    # section, live 2026-10-26 and 2026-10-28), and buys paused it in the middle of the stage.
+def test_a_skipped_bonus_stage_1_declines_its_second_wind(game, fake, event_names) -> None:
+    # Played (skip off): tests/minigames/test_bonus_stage1.py.
     fake.frame[:] = read_png(FIXTURES / "start-bs1.png")
 
     def fail_screen_after_the_swipe(action: tuple) -> None:
@@ -211,7 +209,7 @@ def test_bonus_stage_1_is_skipped_and_its_second_wind_declined(game, fake, event
             fake.paint(716, 590, 0xAF0000)  # Close
 
     fake.on_action = fail_screen_after_the_swipe
-    assert bonus_stage(game, skip=skip) == 1
+    assert bonus_stage(game, skip=True) == 1
     assert "BonusStage1 Failed" in event_names() and (560, 600) not in fake.clicks()
 
 
