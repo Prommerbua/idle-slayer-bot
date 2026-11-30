@@ -14,6 +14,7 @@ from idle_runner.game import STUCK_MS, Game
 from idle_runner.log import event
 from idle_runner.minigames.common import slide_until, slider_showing
 from idle_runner.minigames.bs3_reactive import play_section, wait_reward_cleared
+from idle_runner.minigames.bonus_stage1 import run_bs1
 
 Moves = tuple[tuple[int, int], ...]
 
@@ -309,9 +310,13 @@ def bonus_stage(game: Game, skip: bool) -> int:
     # The original retried while (775, 448) is white, but that pixel is 141416 with the dialog up on this
     # version (2026-10-22): retry while the green handle still shows instead.
     slide_until(game, "bonus_stage", lambda: not slider_showing(game))
-    # Bonus Stage 1 is always skipped, as the original skips every stage but 2 and 3: left to the jumper it
-    # never got an orb (its blind jumps fall short of the orb arcs: 0/15 live on 2026-10-26 and 2026-10-28).
-    if skip or stage == 1:
+    if skip:
+        do_nothing(game, stage)
+    elif stage == 1:
+        # Left to the jumper it never got an orb (its blind jumps fall short of the orb arcs: 0/15 live on 2026-10-26
+        # and 2026-10-28), so its sections are played from a table (bonus_stage1). The sections not in the table yet
+        # run out, and the fail screen is closed as before.
+        run_bs1(game)
         do_nothing(game, stage)
     else:
         game.sleep(3900)

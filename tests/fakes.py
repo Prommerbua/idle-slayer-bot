@@ -16,19 +16,23 @@ class FakeBackend:
 
     - `frame` is the client area; `paint()` takes AutoIt coordinates, like the code under test.
     - Virtual clock: `sleep_ms` advances `t`; every other backend call costs `cost_ms`.
-    - `actions` logs input in client coordinates; `clicks()` / `taps()` summarize it.
+    - `tick_ms`: reading the clock advances it too (0 by default), so a busy wait on `now_ms` ends.
+    - `actions` logs input in client coordinates; `clicks()` / `taps()` summarize it. `timed_actions` has the
+      same input with the time each happened.
     """
 
     def __init__(self, width: int = 1280, height: int = 720) -> None:
         self.frame = np.zeros((height, width, 3), dtype=np.uint8)
         self.t = 0.0
         self.cost_ms = 1.0
+        self.tick_ms = 0.0
         self.active = True
         self.pointer_over = True  # False: another window is under the pointer
         self.realtime = False  # also really sleep (for threaded tests)
         self.stop_at: float | None = None  # raise KeyboardInterrupt once t reaches this
         self.pointer = (0, 0)
         self.actions: list[tuple] = []
+        self.timed_actions: list[tuple[float, tuple]] = []
         self.on_action: Callable[[tuple], None] | None = None
 
     def paint(self, x: int, y: int, color: int, w: int = 1, h: int = 1) -> None:
@@ -74,6 +78,7 @@ class FakeBackend:
         self._record(("key", name, down))
 
     def now_ms(self) -> float:
+        self.t += self.tick_ms
         return self.t
 
     def sleep_ms(self, ms: float) -> None:
@@ -86,6 +91,7 @@ class FakeBackend:
     def _record(self, action: tuple) -> None:
         self.t += self.cost_ms
         self.actions.append(action)
+        self.timed_actions.append((self.t, action))
         if self.on_action:
             self.on_action(action)
 
