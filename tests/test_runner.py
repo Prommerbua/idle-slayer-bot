@@ -980,3 +980,36 @@ def test_a_pause_while_reading_the_ascend_bonus_never_ends_in_an_ascension(game,
 
     assert inputs_before and len(fake.actions) == inputs_before[0]  # nothing sent after the pause
     assert "Ascended" not in event_names()
+
+
+def test_each_ascend_bonus_reading_logs_the_ascension_estimate(game, fake, jumper, events, monkeypatch) -> None:
+    settings = replace(Settings(), auto_ascend=True, auto_ascend_minutes=600, auto_ascend_percent=10,
+                       ascend_bonus_sample_minutes=1)
+    runner = Runner(game, settings, jumper)
+    readings = iter([4.6, 6.4])
+    monkeypatch.setattr(runner.shop, "sample_ascend_bonus", lambda keep_open_at=None: next(readings))
+    fake.t += 7_000
+    runner.tick()
+    fake.t += 10 * 60_000  # the next reading ~10 minutes later (the start's other checks take some fake time)
+    runner.tick()
+
+    estimates = [record for record in events() if record["event"] == "Ascension estimate"]
+    assert estimates[0]["text"] == "Ascension: 4.6% now -> 10%, too few readings for an estimate"
+    assert estimates[1]["text"].startswith("Ascension: 6.4% now -> 10% in ~20 min (~")
+    assert estimates[1]["text"].endswith("), +0.18%/min")
+    assert estimates[1]["minutes"] == pytest.approx(20, abs=0.5)
+
+
+def test_the_ascension_estimate_starts_over_after_the_bot_ascends(game, fake, jumper, events, monkeypatch) -> None:
+    settings = replace(Settings(), auto_ascend=True, auto_ascend_minutes=600, auto_ascend_percent=10,
+                       ascend_bonus_sample_minutes=1, post_ascend_first_buy_seconds=0)
+    runner = Runner(game, settings, jumper)
+    readings = iter([9.0, 10.0, 10.2])  # no drop after the ascension: only the ascension starts it over
+    monkeypatch.setattr(runner.shop, "sample_ascend_bonus", lambda keep_open_at=None: next(readings))
+    monkeypatch.setattr(runner.shop, "auto_ascend", lambda: True)
+    for _ in range(3):
+        fake.t += 2 * 60_000
+        runner.tick()
+
+    texts = [record["text"] for record in events() if record["event"] == "Ascension estimate"]
+    assert texts[-1] == "Ascension: 10.2% now -> 10%, too few readings for an estimate"

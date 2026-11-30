@@ -255,6 +255,9 @@ class App:
             self.stat_values[name] = ttk.Label(cell, text="–", style="Stat.Panel.TLabel")
             self.stat_values[name].pack(anchor="w")
             ttk.Label(cell, text=t(name), style="Muted.Panel.TLabel").pack(anchor="w")
+        # The bot's "Ascension estimate" line, as it logs it (in English, like the logs).
+        self.estimate_label = ttk.Label(stats, text="", style="Muted.Panel.TLabel")
+        self.estimate_label.pack(anchor="w")
 
         recent = panel(page, t("Latest"))
         recent.outer.pack(fill="both", expand=True)
@@ -411,6 +414,7 @@ class App:
                   "Minigames": s.minigames, "Silver boxes": s.boxes, "Problems": s.problems}
         for name, value in values.items():
             self.stat_values[name].configure(text=str(value))
+        self.estimate_label.configure(text=s.estimate)
         self.stat_values["Problems"].configure(foreground=PALETTE.danger_text if s.problems else PALETTE.gold)
         if set(self.tree_page.bought) != s.nodes_bought:
             self.tree_page.set_bought(set(s.nodes_bought))

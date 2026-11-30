@@ -55,6 +55,18 @@ def test_the_dashboard_follows_the_events(window, tmp_path) -> None:
     assert "Bought 3 upgrades" in app.recent.get("1.0", "end")
 
 
+def test_the_dashboard_shows_the_ascension_estimate(window, tmp_path) -> None:
+    app = window()
+    events = tmp_path / "logs" / "events.jsonl"
+    events.parent.mkdir(exist_ok=True)
+    text = "Ascension: 6.4% now -> 10% in ~21 min (~15:25), +0.18%/min"
+    lines = [{"ts": 1.0, "event": "Bot started"}, {"ts": 2.0, "event": "Ascension estimate", "text": text}]
+    events.write_text("".join(json.dumps(line) + "\n" for line in lines), encoding="utf-8")
+    app.poll()
+
+    assert app.estimate_label.cget("text") == text
+
+
 def test_saving_a_setting_writes_the_config(window, tmp_path) -> None:
     app = window()
     app.settings_page.vars["auto_buy_minutes"].set("4")

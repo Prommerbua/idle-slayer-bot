@@ -62,6 +62,16 @@ def test_state_changes() -> None:
     assert s.problems == 2  # "Game window lost" and "Bot stopped after repeated errors"
 
 
+def test_the_ascension_estimate_is_kept_until_the_next_ascension() -> None:
+    s = Session()
+    text = "Ascension: 6.4% now -> 10% in ~21 min (~15:25), +0.18%/min"
+    apply(s, {"event": "Ascension estimate", "percent": 6.4, "text": text})
+    assert s.estimate == text
+
+    apply(s, {"event": "Ascended"})
+    assert s.estimate == ""
+
+
 def test_every_minigame_start_counts() -> None:
     s = Session()
     for name in ["Start of BonusStage", "Chesthunt Started", "Start of BossFight Victor",
