@@ -222,7 +222,7 @@ class Runner:
                     ok = self._routine("check_game_settings", lambda: check_game_settings(g, self.shop))
                     update_state(self.state, settings_ok_date=today if ok else None)
             if g.pixel_is(660, 254, 0xFFE737) and g.pixel_is(638, 236, 0xFFBB31):  # bonus stage
-                self._routine("bonus_stage", lambda: bonus_stage(g, s.skip_bonus_stage))
+                self._minigame("bonus_stage", lambda: bonus_stage(g, s.skip_bonus_stage))
             if (g.pixel_is(639, 224, 0xFF878A) and g.pixel_is(634, 224, 0xF263BD)
                     and g.pixel_is(644, 224, 0xFFF38F)):  # boss fight
                 if g.pixel_is(30, 690, 0x0B0303):
@@ -230,7 +230,7 @@ class Runner:
                 else:
                     self._routine("boss_victor", lambda: boss_fight_victor(g))
             if g.pixel_is(671, 213, 0xC2F4F9) and g.pixel_search(640, 240, 634, 640, 0xFFCC66):  # ascending heights
-                self._routine("ascending_heights", lambda: ascending_heights(g))
+                self._minigame("ascending_heights", lambda: ascending_heights(g))
             if s.circle_portals and portal_ready(g):
                 self._routine("circle_portals", lambda: take_portal(g, self.portal_count))
                 self.portal_count = self.portal_count % 9 + 1
@@ -385,3 +385,8 @@ class Runner:
         """SyncProcess(False) ... SyncProcess(True) around `fn`, with timing logs."""
         with self.jumper.paused(), self.game.routine(name):
             return fn()
+
+    def _minigame[T](self, name: str, fn: Callable[[], T]) -> T:
+        """A routine whose jumps are held `extra_hold_ms` longer (Bonus Stages 2 and 3, Ascending Heights)."""
+        with self.game.longer_holds(self.s.extra_hold_ms):
+            return self._routine(name, fn)

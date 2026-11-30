@@ -154,6 +154,7 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
         "(No: cierra la ventana y vuelve a abrirla para verla.)",
     # config.check_ranges, before ui.fields.friendly puts the labels in
     "jump_interval_ms must be 0-300": "jump_interval_ms tiene que estar entre 0 y 300",
+    "extra_hold_ms must be 0-100": "extra_hold_ms tiene que estar entre 0 y 100",
     "circle_portals_count must be 1-9": "circle_portals_count tiene que estar entre 1 y 9",
     "auto_buy_minutes and auto_ascend_minutes must be > 0":
         "auto_buy_minutes y auto_ascend_minutes tienen que ser mayores que 0",
@@ -232,6 +233,11 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "Go for Perfect Chest Hunts": "Buscar Cacerías de Cofres perfectas",
     "Riskier: ignores the life saver until a 2x shows. Turn the x2 x2 Dark Divinity off.":
         "Más arriesgado: ignora el guardián hasta que aparece un x2. Desactiva la Divinidad Oscura x2 x2.",
+    "Longer jumps in minigames": "Saltos más largos en los minijuegos",
+    "Holds every jump in Bonus Stages 2 and 3 and Ascending Heights this much longer, and waits as much less "
+    "after it. Raise it if those jumps fall short. 0 turns it off.":
+        "Mantiene cada salto en las Etapas Bonus 2 y 3 y en Ascending Heights este tiempo más, y espera lo mismo "
+        "menos después. Súbelo si esos saltos se quedan cortos. 0 lo desactiva.",
     "Craft a Souls Compass": "Fabricar una Souls Compass",
     "At a Megahorde with Soul Bonus.": "En una Mega Horda con Bonus de Almas.",
     "Craft a Rage Pill": "Fabricar una Rage Pill",

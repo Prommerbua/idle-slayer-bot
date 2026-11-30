@@ -8,7 +8,8 @@ from idle_runner.minigames.bonus_stage import (BS2_SECTIONS, BS2_SB_SECTIONS, RE
                                                bonus_stage, bs2_section, fail_dialog_showing, bs3_section1, bs3_section2, bs3_section4, reward_shown, run_bs2, run_bs3,
                                                stage_number)
 from idle_runner.minigames.common import slider_showing
-from tests.fakes import read_png
+from idle_runner.game import Game
+from tests.fakes import OFFSET, read_png
 
 FIXTURES = Path(__file__).parents[1] / "fixtures" / "bonus_stage"
 
@@ -545,6 +546,26 @@ def test_bs3_s2_waits_for_section_1s_reward_to_clear_before_its_sync(game, fake)
     bs3_section2(game, False)
 
     assert first_up and first_up[0] >= 4000
+
+
+def test_longer_holds_keep_the_press_to_press_time_of_s2(fake) -> None:
+    """S2 waits after each jump on its own (to cut stalls short): that wait shrinks by the extra hold too."""
+    def first_two(extra_ms: float) -> tuple[float, float]:
+        backend = type(fake)()
+        game = Game(backend, offset=OFFSET)
+        for x, y, color in SYNC_MARKERS:
+            backend.paint(x, y, color)
+        running(backend)
+        times: list[tuple[bool, float]] = []
+        backend.on_action = lambda a: times.append((a[2], backend.t)) if a[:2] == ("key", "Up") else None
+        with game.longer_holds(extra_ms):
+            bs2_section(game, BS2_SECTIONS[1], "BonusStage2-s2")
+        (_, down1), (_, up1), (_, down2) = times[:3]
+        return up1 - down1, down2 - down1
+
+    held, press_to_press = first_two(15)
+    assert 171 <= held < 176  # S2's first jump is a 156 ms hold
+    assert press_to_press == pytest.approx(first_two(0)[1], abs=2)
 
 
 # --- Fail dialog ("Second Wind" / "Close"), porting plan section 3 ---

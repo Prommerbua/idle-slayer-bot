@@ -192,6 +192,7 @@ def holds_unless_stuck(game: Game, moves: Moves, label: str) -> None:
     saved, early = 0.0, 0
     for press_ms, post_ms in moves:
         game.hold(press_ms)
+        post_ms = max(0.0, post_ms - game.extra_hold_ms)  # hold() can't shorten this wait: see Game.longer_holds
         start = game.now()
         if wait_unless_stuck(game, post_ms):
             early += 1
