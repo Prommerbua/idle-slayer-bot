@@ -21,6 +21,7 @@ from idle_runner.minigames.ascending_heights import ascending_heights
 from idle_runner.portals import portal_ready, take_portal
 from idle_runner.repeater import Repeater
 from idle_runner.shop import Shop
+from idle_runner.souls_multiplier import souls_multiplier_active
 from idle_runner.state import load_state, update_state
 from idle_runner.tree import Tree
 from idle_runner.game import PAUSED_REASON, GameUnavailable, WindowGone
@@ -241,10 +242,15 @@ class Runner:
             elif self.retry_buy_at is not None and g.now() >= self.retry_buy_at:
                 self.buy()
             bonus = None
+            souls = None  # whether a Souls multiplier is active, looked at once per slow check when needed
             if (s.ascend_bonus_sample_minutes
                     and g.now() - self.timer_bonus_sample > s.ascend_bonus_sample_minutes * 60_000
                     and self._clear_of_boxes("ascend_bonus_sample")):
                 keep_open = s.auto_ascend_percent if s.auto_ascend and s.auto_ascend_percent else None
+                if keep_open is not None:  # looked at before the sample opens the panel, not over it
+                    souls = souls_multiplier_active(g)
+                    if souls:
+                        keep_open = None  # no ascension follows this sample
                 bonus = self._routine("ascend_bonus_sample",
                                       lambda: self.shop.sample_ascend_bonus(keep_open_at=keep_open))
                 self.timer_bonus_sample = g.now()  # only once it was read: one cut short is taken again
@@ -253,16 +259,11 @@ class Runner:
             # When the bonus is reached the sample left the panel open for this: no new panel, so no box check.
             if s.auto_ascend and (reached or (g.now() - self.timer_ascend > s.auto_ascend_minutes * 60_000
                                               and self._clear_of_boxes("auto_ascend"))):
-                if reached:
-                    event("Ascend bonus reached", percent=bonus)
-                self.timer_ascend = g.now()
-                self.shop.loop_amount = 0  # the original left this at its last value
-                ascended = self._routine("auto_ascend", self.shop.auto_ascend)
-                self.tree_due = self.tree_due or ascended
-                if ascended and s.post_ascend_first_buy_seconds:
-                    self.timer_buy = g.now()
-                    self.buy_minutes = s.post_ascend_first_buy_seconds / 60
-                    event("Post-ascend buy ramp", first_buy_seconds=s.post_ascend_first_buy_seconds)
+                if souls if souls is not None else souls_multiplier_active(g):
+                    # Ascending would waste it: the timer stays due, so the next slow check tries again.
+                    event("Ascend postponed", reason="Souls multiplier")
+                else:
+                    self.auto_ascend(bonus if reached else None)
             if s.auto_buy_tree and self.tree_due and self._clear_of_boxes("buy_tree"):  # not in the original
                 self.tree_due = False
                 self._routine("buy_tree", self.tree.buy)
@@ -283,6 +284,20 @@ class Runner:
                     self.minions_due = True
                 if visit.box:  # cut short: the rest of the list once the jumper has the box
                     self.minions_due = True
+
+    def auto_ascend(self, reached: float | None) -> None:
+        """Ascend; `reached` is the sampled ascension bonus when that, not the timer, is why."""
+        g, s = self.game, self.s
+        if reached is not None:
+            event("Ascend bonus reached", percent=reached)
+        self.timer_ascend = g.now()
+        self.shop.loop_amount = 0  # the original left this at its last value
+        ascended = self._routine("auto_ascend", self.shop.auto_ascend)
+        self.tree_due = self.tree_due or ascended
+        if ascended and s.post_ascend_first_buy_seconds:
+            self.timer_buy = g.now()
+            self.buy_minutes = s.post_ascend_first_buy_seconds / 60
+            event("Post-ascend buy ramp", first_buy_seconds=s.post_ascend_first_buy_seconds)
 
     def buy(self) -> None:
         """AutoUpgrade; if a Random Box stopped it or the shop didn't open, buy again in BOX_RETRY_MS
