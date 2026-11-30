@@ -32,7 +32,7 @@ def node_name(name: str) -> str:
     return NODES_ES.get(name, name) if _language == "es" else name
 
 
-def t(text: str, **values: object) -> str:
+def t(text: str, /, **values: object) -> str:
     """`text` in the window's language, with `values` filled into its {fields}."""
     if _language == "es":
         text = SPANISH.get(text, text)

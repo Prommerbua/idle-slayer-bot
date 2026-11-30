@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: pip install -e ".[dev]"
-      # xvfb: the tkinter tests need a display. The libraries: Qt's offscreen platform (the PySide6 tests).
+      # xvfb: the X11 backend tests need a display. The libraries: Qt's offscreen platform (the window tests).
       - name: Install xvfb and Qt's libraries
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y xvfb libegl1 libxkbcommon0 libfontconfig1 libglib2.0-0

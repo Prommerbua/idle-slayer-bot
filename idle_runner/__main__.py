@@ -182,7 +182,6 @@ def main(argv: list[str] | None = None) -> int:
 
     gui = sub.add_parser("gui", help=f"open the {NAME} window")
     gui.add_argument("--config", type=Path, default=Path("config.toml"))
-    gui.add_argument("--qt", action="store_true", help="open the new PySide6 window (still being built)")
 
     blackbox = sub.add_parser("blackbox", help="only record the game (`run` starts this by itself)")
     blackbox.add_argument("--config", type=Path, default=Path("config.toml"))
@@ -206,10 +205,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "run":
             return run_bot(args.config, args.stop_on_stdin_eof)
         if args.command == "gui":
-            if args.qt:
-                from idle_runner.ui.qt.app import main as qt_main  # PySide6 only loads for its window
-                return qt_main(args.config)
-            from idle_runner.ui.app import main as gui_main  # tkinter only loads for the window
+            from idle_runner.ui.qt.app import main as gui_main  # PySide6 only loads for the window
             return gui_main(args.config)
         if args.command == "blackbox":
             return run_blackbox(args.config, args.stop_on_stdin_eof)

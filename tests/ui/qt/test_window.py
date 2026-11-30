@@ -75,6 +75,7 @@ def test_main_opens_the_window_until_it_is_closed(tmp_path, monkeypatch, qapp) -
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(control_module, "open_backend", no_game)
+    monkeypatch.setattr("idle_runner.ui.qt.window.latest_tag", lambda: None)  # no network in tests
     seen = []
 
     def close() -> None:
@@ -95,3 +96,82 @@ def test_the_dashboard_says_the_game_isn_t_running(window) -> None:
     main.poll()
 
     assert main.dashboard.game_label.text() == "Idle Slayer isn't running"
+
+
+def test_a_newer_release_is_offered_in_the_sidebar(window, monkeypatch, qtbot) -> None:
+    import webbrowser
+
+    import idle_runner.ui.qt.window as window_module
+    monkeypatch.setattr(window_module, "latest_tag", lambda: "v99.0.0")
+    opened = []
+    monkeypatch.setattr(webbrowser, "open", opened.append)
+    main = window()
+
+    qtbot.waitUntil(lambda: not main.update_button.isHidden(), timeout=2000)
+
+    assert main.update_button.text() == "Version 99.0.0 is available"
+    qtbot.mouseClick(main.update_button, Qt.MouseButton.LeftButton)
+    assert opened == ["https://github.com/santiguti/idle-slayer-bot/releases"]
+
+
+def test_no_update_is_offered_when_there_is_none(window, qtbot) -> None:
+    main = window()  # conftest: no release found
+    main.poll()
+
+    assert main.update_button.isHidden()
+    assert main.version_label.text().startswith("Version ")
+
+
+def test_the_support_button_opens_the_donation_page(window, monkeypatch, qtbot) -> None:
+    import webbrowser
+
+    import idle_runner.ui.qt.window as window_module
+    monkeypatch.setattr(window_module, "DONATE_URL", "https://ko-fi.com/example")
+    opened = []
+    monkeypatch.setattr(webbrowser, "open", opened.append)
+    main = window()
+
+    qtbot.mouseClick(main.support_button, Qt.MouseButton.LeftButton)
+
+    assert opened == ["https://ko-fi.com/example"]
+
+
+def test_no_support_button_without_a_donation_page(window, monkeypatch) -> None:
+    import idle_runner.ui.qt.window as window_module
+    monkeypatch.setattr(window_module, "DONATE_URL", "")
+
+    assert window().support_button is None
+
+
+def test_the_help_page_explains_the_setup_and_links_the_project(window, monkeypatch, qtbot) -> None:
+    import webbrowser
+    opened = []
+    monkeypatch.setattr(webbrowser, "open", opened.append)
+    main = window()
+
+    main.show_page("Help")
+
+    assert "1280×720" in main.help.setup.text()
+    assert "Ultra Ascend" in main.help.safety.text()
+    qtbot.mouseClick(main.help.links["Report a problem"], Qt.MouseButton.LeftButton)
+    assert opened == ["https://github.com/santiguti/idle-slayer-bot/issues/new/choose"]
+
+
+def test_the_window_wears_the_game_s_colours(window) -> None:
+    from idle_runner.ui.theme import PALETTE
+
+    sheet = window().styleSheet()
+
+    assert PALETTE.bg in sheet and PALETTE.ok in sheet and PALETTE.danger in sheet
+
+
+def test_the_sidebar_lists_every_page_in_spanish(window, monkeypatch) -> None:
+    from idle_runner.ui.i18n import set_language
+    set_language("es")
+    try:
+        main = window()
+    finally:
+        set_language("en")
+
+    assert [main.nav.item(i).text() for i in range(main.nav.count())] == [
+        "Panel", "Configuración", "Orden del árbol", "Actividad", "Ayuda"]
