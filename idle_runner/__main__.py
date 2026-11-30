@@ -14,6 +14,7 @@ from idle_runner.png import write_png
 from idle_runner.process import self_command, single_instance, stop_on_stdin_eof
 from idle_runner.config import Settings, load_settings
 from idle_runner.game import Game, GameUnavailable, open_backend
+from idle_runner.hotkey import watch_home
 from idle_runner.log import setup_logging
 from idle_runner.repeater import Repeater
 from idle_runner.runner import Runner, install_stop_signals
@@ -101,6 +102,7 @@ def run_bot(config_path: Path, stop_on_eof: bool = False) -> int:
                 frames_dir=log_dir / "frames" if settings.save_frames else None)
     jumper = Repeater(game, ("Up", "Right"), settings.jump_interval_ms, "jumper")
     runner = Runner(game, settings, jumper, state_path(config_path))
+    hotkey = watch_home(game.pause)  # Home pauses and resumes from any window (Windows only)
     install_stop_signals()
     if stop_on_eof:  # the window's "Check game settings now" and "Buy now" arrive as lines
         stop_on_stdin_eof(sys.stdin, commands={"check-settings": runner.settings_request.set,
@@ -113,6 +115,8 @@ def run_bot(config_path: Path, stop_on_eof: bool = False) -> int:
     try:
         runner.run()
     finally:
+        if hotkey:
+            hotkey.stop()
         if recorder:
             recorder.stdin.close()
             try:

@@ -84,6 +84,7 @@ SPANISH: dict[str, str] = {
     "Idle Slayer found, 1280×720": "Idle Slayer encontrado, 1280×720",
     "Paused": "En pausa",
     "{reason}. Click the game to resume.": "{reason}. Haz clic en el juego para seguir.",
+    "Paused with Home. Press Home to resume.": "En pausa con Inicio. Pulsa Inicio para seguir.",
     "Waiting for the game": "Esperando el juego",
     "Its window closed. The bot looks for it every 2 seconds.":
         "Su ventana se cerró. El bot la busca cada 2 segundos.",
@@ -114,7 +115,7 @@ At the first Start of each day the bot reads these settings (then presses Cancel
 one under Problems. Settings, "Check game settings now" reads them again.
 
 The bot only plays while the game window is in front. Click another window to pause it, click the game to
-resume.""": """Antes de empezar, en Idle Slayer:
+resume. On Windows, Home pauses and resumes it from any window.""": """Antes de empezar, en Idle Slayer:
 •  En ventana, 1280×720, en español o en inglés.
 •  Teclas: salto = flecha arriba, impulso = flecha derecha.
 •  En Ajustes: "Desactivar el cursor personalizado" activado; "Confirmar diálogo al activar el portal" y
@@ -125,7 +126,7 @@ En el primer inicio de cada día el bot lee estos ajustes (y después pulsa Canc
 los que estén mal. En Configuración, "Revisar los ajustes del juego ahora" los lee otra vez.
 
 El bot solo juega mientras la ventana del juego está al frente. Haz clic en otra ventana para pausarlo y en el
-juego para seguir.""",
+juego para seguir. En Windows, Inicio lo pausa y lo reanuda desde cualquier ventana.""",
     """What the bot will never do:
 •  Read or change the game's memory, files or network. It only looks at the window and presses keys.
 •  Spend jewels. It presses Buy in the tree only when the game shows enough Slayer Points.
@@ -313,6 +314,7 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "Game unavailable: {reason}": "Juego no disponible: {reason}",
     # Why the bot paused or stopped a routine (event reasons)
     "game not focused": "el juego no está al frente",
+    "paused with Home": "en pausa con Inicio",
     "the game window is not focused": "la ventana del juego no está al frente",
     "the game window is minimized": "la ventana del juego está minimizada",
     "another window is over the game under the pointer": "otra ventana tapa el juego bajo el puntero",

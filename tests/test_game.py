@@ -192,3 +192,45 @@ def test_quiet_pixel_search_logs_only_hits(game, fake, caplog) -> None:
         assert not game.pixel_is(650, 36, 0xCA9700, quiet=True)
     lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith("pixel_search")]
     assert len(lines) == 1 and lines[0].startswith("pixel_search (385,280,")
+
+
+def test_a_paused_game_gets_no_input_until_resumed(game, fake) -> None:
+    game.pause.toggle()
+    with pytest.raises(GameUnavailable, match="paused"):
+        game.click(644, 49)
+    with pytest.raises(GameUnavailable):
+        game.tap("Up")
+
+    game.pause.toggle()
+    game.click(644, 49)
+    assert fake.clicks() == [(644, 49)]
+
+
+def test_a_pause_since_the_mark_refuses_input_even_after_resuming(game, fake) -> None:
+    """A check that ran across a pause must not go on to act, e.g. read the bonus, then ascend."""
+    game.mark_pauses()
+    game.pause.toggle()
+    game.pause.toggle()  # paused and resumed before the next input
+    with pytest.raises(GameUnavailable, match="paused"):
+        game.click(644, 49)
+
+    game.mark_pauses()  # the next tick starts afresh
+    game.click(644, 49)
+    assert fake.clicks() == [(644, 49)]
+
+
+def test_a_long_hold_is_released_as_soon_as_the_bot_is_paused(game, fake) -> None:
+    start = fake.t
+    original = fake.sleep_ms
+
+    def sleep_and_pause(ms: float) -> None:
+        original(ms)
+        if fake.t - start >= 400 and not game.pause.paused:
+            game.pause.toggle()
+
+    fake.sleep_ms = sleep_and_pause
+    with pytest.raises(GameUnavailable):
+        game.hold(15_000, key="d")
+
+    assert fake.actions[-1] == ("key", "d", False)
+    assert fake.t - start < 1_000

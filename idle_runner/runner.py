@@ -24,7 +24,7 @@ from idle_runner.shop import Shop
 from idle_runner.souls_multiplier import souls_multiplier_active
 from idle_runner.state import load_state, update_state
 from idle_runner.tree import Tree
-from idle_runner.game import GameUnavailable, WindowGone
+from idle_runner.game import PAUSED_REASON, GameUnavailable, WindowGone
 
 EXPECTED_SIZE = (1280, 720)
 WINDOW_RETRY_MS = 2000  # how often to look for the game window again after it is gone
@@ -152,7 +152,9 @@ class Runner:
         g, s = self.game, self.s
         g.sleep(40)
         size = g.refresh_size()
-        if size != EXPECTED_SIZE:
+        if g.pause.paused:
+            reason = PAUSED_REASON
+        elif size != EXPECTED_SIZE:
             reason = f"window is {size[0]}x{size[1]}, expected 1280x720"
         elif not g.is_active():
             reason = "game not focused"
@@ -161,7 +163,9 @@ class Runner:
         if reason:
             if reason != self.paused_reason:
                 event(f"Paused: {reason}")
-                if size != EXPECTED_SIZE:
+                if reason == PAUSED_REASON:
+                    log.info("paused: press Home to resume")
+                elif size != EXPECTED_SIZE:
                     log.warning("paused: %s (no pixel check can match at this size)", reason)
                 self.paused_reason = reason
             self.unavailable_reason = None  # the pause explains it; its "Resumed" covers both
@@ -170,6 +174,7 @@ class Runner:
         if self.paused_reason:
             event("Resumed")
             self.paused_reason = None
+        g.mark_pauses()  # a Pause from here on stops this tick's input, even if Home resumes before it
 
         # --- fast checks ---
         # Silver box. Its button pulses B78800 -> F8BB00 about once a second; the original's exact CA9700 is
