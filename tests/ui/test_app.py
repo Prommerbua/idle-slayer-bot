@@ -199,9 +199,9 @@ def test_buy_now_with_the_bot_stopped_says_so(window) -> None:
 
 @pytest.mark.parametrize("record", [{"event": "Paused: paused with Home"},
                                     {"event": "Game unavailable", "reason": "paused with Home"}])
-def test_the_dashboard_shows_the_home_pause(window, tmp_path, monkeypatch, record) -> None:
+def test_the_dashboard_shows_the_home_pause(window, tmp_path, fake_bot, record) -> None:
     app = window()
-    monkeypatch.setattr(app.bot, "running", lambda: True)
+    app.start_button.invoke()
     events = tmp_path / "logs" / "events.jsonl"
     events.parent.mkdir(exist_ok=True)
     with events.open("a", encoding="utf-8") as f:

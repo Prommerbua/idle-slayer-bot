@@ -161,6 +161,34 @@ def test_poll_brings_the_bot_s_output_and_events(tmp_path, fake_bot, monkeypatch
     assert status.last_output == "Bot started"  # an empty line keeps the last one
 
 
+@pytest.mark.parametrize(("record", "with_home"), [
+    ({"event": "Paused: paused with Home"}, True), ({"event": "Game unavailable", "reason": "paused with Home"}, True),
+    ({"event": "Paused: game not focused"}, False)])
+def test_the_status_tells_a_home_pause_from_other_pauses(tmp_path, fake_bot, monkeypatch, record, with_home) -> None:
+    monkeypatch.chdir(tmp_path)
+    control = control_with(tmp_path)
+    control.start()
+    write_events(tmp_path / "logs" / "events.jsonl", {"ts": 1.0, "event": "Bot started"}, {"ts": 2.0, **record})
+
+    control.poll()
+
+    assert control.status().run.state == "paused"
+    assert control.status().paused_with_home is with_home
+
+
+def test_the_status_carries_the_ascension_estimate(tmp_path, fake_bot, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    control = control_with(tmp_path)
+    control.start()
+    text = "Ascension: 6.4% now -> 10% in ~21 min (~15:25), +0.18%/min"
+    write_events(tmp_path / "logs" / "events.jsonl", {"ts": 1.0, "event": "Bot started"},
+                 {"ts": 2.0, "event": "Ascension estimate", "text": text})
+
+    control.poll()
+
+    assert control.status().run.estimate == text
+
+
 def test_settings_saved_while_running_wait_for_a_restart(tmp_path, fake_bot) -> None:
     control = control_with(tmp_path)
     control.start()

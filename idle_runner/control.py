@@ -39,7 +39,7 @@ from typing import Literal
 
 from idle_runner.blackbox import mark
 from idle_runner.config import Settings, check_ranges, dump_settings, load_settings
-from idle_runner.game import open_backend
+from idle_runner.game import PAUSED_REASON, open_backend
 from idle_runner.log import setup_logging
 from idle_runner.process import self_command
 from idle_runner.state import state_path, update_state
@@ -71,6 +71,11 @@ class Status:
     run: Session  # the run as its events tell it: state ("running", "paused", ...), what it is doing, counters
     settings_changed: bool  # saved settings differ from those the running bot started with: restart to use them
     game: GameWindow
+
+    @property
+    def paused_with_home(self) -> bool:
+        """Paused by the Home hotkey (Home resumes it), not by the game losing focus (clicking it resumes it)."""
+        return self.run.state == "paused" and self.run.detail == PAUSED_REASON
 
 
 @dataclass(frozen=True)
