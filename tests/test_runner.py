@@ -864,3 +864,61 @@ def test_buy_now_waits_for_a_minigame(game, fake, jumper, monkeypatch) -> None:
     fake.t += 6_000
     runner.tick()
     assert calls == ["bonus stage", "buy"]
+
+
+def test_the_home_pause_stops_input_and_is_logged_until_resumed(game, fake, jumper, event_names) -> None:
+    fake.paint(650, 36, 0xCA9700)  # a Silver Box the bot would click
+    runner = Runner(game, Settings(), jumper)
+    game.pause.toggle()
+    runner.tick()
+    runner.tick()
+
+    assert fake.clicks() == []
+    assert event_names().count("Paused: paused with Home") == 1
+
+    game.pause.toggle()
+    runner.tick()
+
+    assert (644, 49) in fake.clicks()
+    assert event_names()[-2:] == ["Resumed", "Silver Box Collected"]
+
+
+def test_pausing_mid_routine_aborts_it_before_its_next_input(game, fake, jumper, event_names) -> None:
+    def pause_on_click(action: tuple) -> None:
+        if action[0] == "click" and not game.pause.paused:
+            game.pause.toggle()
+
+    fake.on_action = pause_on_click
+    runner = Runner(game, Settings(), jumper)
+    fake.t += 6_000  # the first slow check reads the game settings: its first click opens the shop
+    with pytest.raises(GameUnavailable, match="paused"):
+        runner.tick()
+
+    assert fake.clicks() == [(1163, 655)]
+    assert "routine_abort" in event_names()
+
+
+@pytest.mark.parametrize("resumed", [False, True])
+def test_a_pause_while_reading_the_ascend_bonus_never_ends_in_an_ascension(game, fake, jumper, monkeypatch,
+                                                                         event_names, resumed: bool) -> None:
+    settings = replace(Settings(), auto_ascend=True, auto_ascend_minutes=60, auto_ascend_percent=10,
+                       ascend_bonus_sample_minutes=0.1)
+    runner = Runner(game, settings, jumper)
+    monkeypatch.setattr(runner_module, "check_game_settings", lambda g, shop: True)
+    monkeypatch.setattr(runner_module, "send_minions", lambda g: Visit([], False))
+    inputs_before: list[int] = []
+
+    def read_while_paused(keep_open_at: float | None = None) -> float:
+        game.pause.toggle()  # Home, while the bonus is being read
+        if resumed:
+            game.pause.toggle()  # and Home again before the next input
+        inputs_before.append(len(fake.actions))
+        return 12.0  # over auto_ascend_percent: the bot would ascend now
+
+    monkeypatch.setattr(runner.shop, "sample_ascend_bonus", read_while_paused)
+    fake.t += 7_000
+    with pytest.raises(GameUnavailable, match="paused"):
+        runner.tick()
+
+    assert inputs_before and len(fake.actions) == inputs_before[0]  # nothing sent after the pause
+    assert "Ascended" not in event_names()

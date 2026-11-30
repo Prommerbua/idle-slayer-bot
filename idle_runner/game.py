@@ -6,6 +6,7 @@ and borders (`Opt("PixelCoordMode", 0)` / `Opt("MouseCoordMode", 0)`). `offset` 
 to client-area pixels, so each line of the port stays traceable to the AutoIt source.
 """
 import sys
+import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime
@@ -30,6 +31,29 @@ class GameUnavailable(Exception):
 
 class WindowGone(GameUnavailable):
     """The game window was destroyed (e.g. the game was closed or restarted); find it again by name."""
+
+
+PAUSED_REASON = "paused with Home"  # the "Paused: ..." reason and the GameUnavailable message of a Pause
+
+
+class Pause:
+    """The user's Pause (the Home hotkey): toggled from the hotkey's thread, read before every input.
+
+    `count` grows with every pause, so a check that ran across a pause and resume can still tell
+    (see Game.mark_pauses)."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self.paused = False
+        self.count = 0
+
+    def toggle(self) -> bool:
+        """Pause or resume; returns whether the bot is paused now."""
+        with self._lock:
+            self.paused = not self.paused
+            if self.paused:
+                self.count += 1
+            return self.paused
 
 
 class Backend(Protocol):
@@ -64,6 +88,8 @@ class Game:
         self.tolerance = tolerance
         self.frames_dir = frames_dir
         self.size = backend.size()
+        self.pause = Pause()
+        self._pauses_at_mark: int | None = None
 
     # --- time: AutoIt Sleep / TimerInit / TimerDiff ---
     def now(self) -> float:
@@ -196,8 +222,16 @@ class Game:
             raise
         event("routine_end", name=name, ms=round(self.now() - start))
 
-    # --- input (refused while the game isn't focused) ---
+    def mark_pauses(self) -> None:
+        """Input stays refused after a Pause that starts after this, even once resumed, until the next mark.
+        The main loop marks at the start of each tick, so nothing a tick read before a Pause leads to input
+        after it (e.g. an ascension on a bonus read before the Pause)."""
+        self._pauses_at_mark = self.pause.count
+
+    # --- input (refused while the game isn't focused or the bot is paused) ---
     def _require_focus(self) -> None:
+        if self.pause.paused or self._pauses_at_mark not in (None, self.pause.count):
+            raise GameUnavailable(PAUSED_REASON)
         if not self.backend.is_active():
             raise GameUnavailable("the game window is not focused")
 

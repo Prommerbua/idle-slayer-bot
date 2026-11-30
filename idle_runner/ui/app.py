@@ -20,7 +20,7 @@ from tkinter import messagebox, ttk
 from idle_runner import DONATE_URL, NAME, REPO, __version__
 from idle_runner.blackbox import mark
 from idle_runner.config import Settings, load_settings
-from idle_runner.game import open_backend
+from idle_runner.game import PAUSED_REASON, open_backend
 from idle_runner.log import setup_logging
 from idle_runner.process import self_command
 from idle_runner.state import state_path, update_state
@@ -50,7 +50,7 @@ At the first Start of each day the bot reads these settings (then presses Cancel
 one under Problems. Settings, "Check game settings now" reads them again.
 
 The bot only plays while the game window is in front. Click another window to pause it, click the game to
-resume."""
+resume. On Windows, Home pauses and resumes it from any window."""
 SAFETY = """What the bot will never do:
 •  Read or change the game's memory, files or network. It only looks at the window and presses keys.
 •  Spend jewels. It presses Buy in the tree only when the game shows enough Slayer Points.
@@ -373,7 +373,9 @@ class App:
     def refresh(self) -> None:
         running = self.bot.running()
         s = self.session
-        if running and s.state == "paused":
+        if running and s.state == "paused" and s.detail == PAUSED_REASON:
+            title, detail = t("Paused"), t("Paused with Home. Press Home to resume.")
+        elif running and s.state == "paused":
             title, detail = t("Paused"), t("{reason}. Click the game to resume.", reason=t(s.detail).capitalize())
         elif running and s.state == "game lost":
             title, detail = t("Waiting for the game"), t("Its window closed. The bot looks for it every 2 seconds.")
