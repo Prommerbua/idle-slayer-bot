@@ -10,11 +10,12 @@ from idle_runner.control import BotControl, Settings
 from idle_runner.ui.fields import CARDS, FIELDS, Field, friendly
 from idle_runner.ui.i18n import t
 from idle_runner.ui.qt.page import Page
+from idle_runner.ui.theme import PALETTE
 
 SAVE_DELAY_MS = 600
 UNBOUNDED = 10_000  # a spin box's limit where the field has none
-WARNING_COLOUR = "#F5A623"
-ERROR_COLOUR = "#E5484D"
+WARNING_COLOUR = PALETTE.warning
+ERROR_COLOUR = PALETTE.danger_text
 
 
 class SettingsPage(Page):
@@ -92,7 +93,7 @@ class SettingsPage(Page):
                 line.addWidget(QLabel(t(field.unit)))
             line.addStretch(1)
         layout.addLayout(line)
-        for text, style in ((field.help, "color: palette(placeholder-text)"),
+        for text, style in ((field.help, f"color: {PALETTE.muted}"),
                             (field.warning, f"color: {WARNING_COLOUR}")):
             if text:
                 note = QLabel(t(text))

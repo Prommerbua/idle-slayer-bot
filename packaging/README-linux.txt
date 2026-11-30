@@ -22,6 +22,8 @@ config.toml and state.json from your old IdleRunner folder into the new IdleSlay
 REQUIREMENTS
 - A distro with glibc 2.35 or newer (Ubuntu 22.04, Fedora 36 or newer).
 - The game in a 1280x720 window under X11 or XWayland.
+- If the window doesn't open, install Qt's X11 cursor library: sudo apt install libxcb-cursor0
+  (Fedora: sudo dnf install xcb-util-cursor).
 
 TO CHECK THE DOWNLOAD
 Put the .sha256 file next to the archive and run:

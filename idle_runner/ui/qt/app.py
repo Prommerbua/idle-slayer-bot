@@ -1,4 +1,4 @@
-"""`python -m idle_runner gui --qt`: the PySide6 window."""
+"""`python -m idle_runner` (or `gui`, or the exe): the window."""
 import sys
 from pathlib import Path
 

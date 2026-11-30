@@ -1,7 +1,7 @@
 """What every page of the main window implements."""
 from PySide6.QtWidgets import QWidget
 
-from idle_runner.control import Status, Update
+from idle_runner.control import Status
 
 
 class Page(QWidget):
@@ -9,11 +9,9 @@ class Page(QWidget):
 
     name = ""
 
-    def take(self, update: Update) -> None:
-        """What the bot printed and logged since the last poll, oldest first."""
-
     def refresh(self, status: Status) -> None:
-        """The bot's status now: called after every poll and after the user starts or stops the bot."""
+        """The bot's status now: called after every poll and after the user starts or stops the bot. What the bot printed and
+        logged is in the window's feed (ui/feed.py), handed to the pages that show it."""
 
     def closing(self) -> None:
         """The window is closing: finish what can't wait (a change not saved yet)."""

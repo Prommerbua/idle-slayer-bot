@@ -1,4 +1,4 @@
-"""Editing a tree order (`Settings.tree_order`) without any UI toolkit: shared by the tkinter and Qt pages."""
+"""Editing a tree order (`Settings.tree_order`) without any UI toolkit (the Tree order page uses it)."""
 
 
 def move(order: tuple[str, ...], name: str, to: int) -> tuple[str, ...]:

@@ -1,9 +1,5 @@
-"""The PySide6 window, headless: Qt's offscreen platform draws nothing on screen, so no window takes the game's
-focus, and needs no display on Linux."""
+"""The window's fixtures (headless: see ../conftest.py)."""
 import json
-import os
-
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # before pytest-qt makes the QApplication
 
 import pytest
 
@@ -22,6 +18,7 @@ def window(tmp_path, monkeypatch, qtbot):
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(control_module, "open_backend", no_game)
+    monkeypatch.setattr("idle_runner.ui.qt.window.latest_tag", lambda: None)  # no network in tests
 
     def build(config_text: str = "") -> MainWindow:
         config = tmp_path / "config.toml"

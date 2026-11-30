@@ -43,3 +43,26 @@ def test_bot_output_shows_the_bot_s_console_lines(window, fake_bot, qtbot) -> No
     qtbot.waitUntil(lambda: shown(main).endswith("INFO jumper on"), timeout=3000)
 
     assert [line[7:] for line in shown(main).splitlines()] == ["Bot started", "INFO jumper on"]
+
+
+def test_statistics_show_the_bot_s_summary_with_its_output(window, tmp_path, qtbot) -> None:
+    from PySide6.QtCore import Qt
+    main = window()
+
+    qtbot.mouseClick(main.activity.stats_button, Qt.MouseButton.LeftButton)
+
+    assert main.activity.raw.isChecked()
+    assert shown(main)[7:].startswith("no events yet")
+
+
+def test_open_logs_folder_shows_the_bot_s_log_folder(window, monkeypatch, tmp_path, qtbot) -> None:
+    from PySide6.QtCore import Qt
+
+    import idle_runner.ui.qt.activity_page as activity_page
+    opened = []
+    monkeypatch.setattr(activity_page, "open_folder", opened.append)
+    main = window(f'[debug]\nlog_dir = "{(tmp_path / "mine").as_posix()}"\n')
+
+    qtbot.mouseClick(main.activity.logs_button, Qt.MouseButton.LeftButton)
+
+    assert opened == [tmp_path / "mine"]

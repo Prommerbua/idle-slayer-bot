@@ -5,6 +5,15 @@ needs something from you or drops something (a config that no longer loads, a pl
 adds something new (a feature, a setting, a minigame the bot plays differently), and a **patch** version (2.6.1) only
 fixes what was already there. From v2.6.0 on, every version below has a git tag with its name.
 
+## Unreleased
+
+### Changed
+- **A new window, built with Qt (PySide6).** It has every page and button of the old one (Dashboard with this run's numbers, Latest, Buy now, Restart and Mark problem; Settings; Tree order; Activity with Statistics and Open logs folder; Help; the update notice and the support button) in the same colours. `idle-slayer-bot`, `python -m idle_runner` and `IdleSlayerBot.exe` open it; the `gui --qt` flag is gone, and the old tkinter window is removed. Linux from the release archive: if the window doesn't open, install `libxcb-cursor0` (Fedora: `xcb-util-cursor`).
+- **Start saves a setting you just changed first.** A change still waiting to be saved is written before the bot starts, so the bot always runs with what the Settings page shows; if it can't be saved, the Settings page says why and the bot waits.
+
+### Fixed
+- **Mark problem kept the recording but never said so.** Its "Marked: …" line never reached the feed (the note was passed twice to the translation); it shows now.
+
 ## v3.0.0 (2026-11-29)
 
 **Idle Runner is now Idle Slayer Bot.** Same bot, with a new name, a new icon and a rebuilt Ascension Tree routine.
