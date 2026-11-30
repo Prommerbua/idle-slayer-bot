@@ -19,7 +19,7 @@ The pieces:
 - Events: the bot's `logs/events.jsonl` (log.event), read from where it ended when this window opened, and its
   console output.
 - Status: `Status`, a snapshot. What the run is doing comes from the events, folded into `Session` by
-  `ui/activity.apply` (toolkit-free). A new thing the bot reports (pause state, ascension estimate, ...) is
+  `activity.apply`. A new thing the bot reports (pause state, ascension estimate, ...) is
   an event plus a `Session` field and a branch in `apply`; it then reaches every window through `Status.run`
   and `Event.run`.
 - Settings: `config.toml`, validated as the bot validates it, saved only when changed.
@@ -44,7 +44,7 @@ from idle_runner.log import setup_logging
 from idle_runner.process import self_command
 from idle_runner.state import state_path, update_state
 from idle_runner.stats import summarize
-from idle_runner.ui.activity import EventTail, Session, apply
+from idle_runner.activity import EventTail, Session, apply
 
 GAME_SIZE = (1280, 720)  # the only window size the bot plays at
 PROBE_SECONDS = 2  # how often `poll` looks for the game window while the bot is stopped

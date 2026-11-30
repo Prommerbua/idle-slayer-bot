@@ -11,7 +11,7 @@ from idle_runner.blackbox import ANOMALIES
 from idle_runner.config import Settings, check_ranges
 from idle_runner.game_settings import SETTINGS
 from idle_runner.ui import app, i18n, tree_page
-from idle_runner.ui.activity import DOING, MINIGAMES
+from idle_runner.activity import DOING, MINIGAMES
 from idle_runner.ui.fields import CARDS, FIELDS
 from idle_runner.ui.i18n import SPANISH, set_language, system_language, t
 
@@ -49,10 +49,10 @@ def test_english_is_the_text_itself_and_spanish_falls_back_to_it(spanish) -> Non
 
 
 def shown_texts() -> set[str]:
-    """Every English text the window can show: the literal t("...") calls in idle_runner/ui and the texts the
+    """Every English text the window can show: the literal t("...") calls in idle_runner/ui (every toolkit) and the texts the
     window passes to t from tables."""
     texts = set()
-    for path in UI.glob("*.py"):
+    for path in UI.rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "t"
                     and node.args and isinstance(node.args[0], ast.Constant)):
