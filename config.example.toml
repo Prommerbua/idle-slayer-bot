@@ -1,0 +1,65 @@
+# Idle Slayer Bot settings. Copy to config.toml and edit (the window does it for you).
+# Every key is optional: a missing key uses the default shown here.
+
+[game]
+window_name = "Idle Slayer"
+# Extra per-channel tolerance added to every colour comparison (0 = exact, like AutoIt).
+color_tolerance = 0
+
+[general]
+jump_interval_ms = 150                   # 0-300: "Jump Rate" of the original GUI
+circle_portals = false                   # take the next portal destination whenever the portal is ready
+circle_portals_count = 7                 # first destination: 1 hills, 2 hot desert, 3 jungle, 4 frozen fields,
+                                         # 5 funky, 6 modern city, 7 factory, 8 valley, 9 castle
+disable_rage_without_soul_bonus = false  # don't rage at Megahordes unless Soul Bonus is active
+auto_buy_upgrades = true                 # buy upgrades and equipment every auto_buy_minutes
+auto_buy_minutes = 3                     # how often to buy, once auto_buy_upgrades is on
+auto_ascend = true                       # ascend every auto_ascend_minutes or at auto_ascend_percent
+                                         # (irreversible)
+auto_ascend_minutes = 30                 # how often to ascend, once auto_ascend is on
+auto_ascend_percent = 20                 # also ascend as soon as the Ascend button shows at least this
+                                         # "+X% CpS bonus" (read every ascend_bonus_sample_minutes; 0 = off)
+post_ascend_first_buy_seconds = 15       # after ascending, buy this soon, then double the wait up to
+                                         # auto_buy_minutes (0 = original behaviour)
+ascend_bonus_sample_minutes = 2.5        # read the Ascend button's "+X% CpS bonus" this often and log it
+                                         # (0 = off)
+auto_buy_tree = false                    # buy Ascension Tree nodes (spends SP) in the order of tree_order:
+                                         # at start and after each ascension
+language = "auto"                        # the window's language: "auto" (the system's), "en" or "es"
+
+[tree]
+# Nodes the bot buys, in this order. Omitted = the recommended order (the wiki's, all 161 nodes: see
+# RECOMMENDED_ORDER in idle_runner/tree_nodes.py, which also lists every valid name). A node that isn't
+# listed is never bought; bought and locked nodes are skipped from one look at the tree. Example:
+# tree_order = [
+#     "Permanent Slayer",
+#     "Soul Gatherer Bundle",
+#     "Portals",
+# ]
+
+[minigames]
+skip_bonus_stage = false                 # don't play bonus stages, wait for them to end
+no_lockpicking = true                    # true if you DON'T have the Divinity Lockpicking 100
+no_reinforced_crystal_saver = false      # true only if you DON'T own the Reinforced Crystal Saver (crafting):
+                                         # the life saver is then opened after the 1st chest, even with
+                                         # perfect_chest_hunt
+perfect_chest_hunt = false               # riskier strategy that goes for Perfect Chest Hunts: ignores the
+                                         # life saver until a 2x shows (turn the 2x2x Dark Divinity off)
+
+[minions]                                # the Divinities you own that make missions faster, so the bot
+work_benefits = false                    # knows when each minion is back (+15%)
+improved_work_conditions = false         # +20%
+greeks_blessing = false                  # +25%
+
+[crafting]
+craft_soul_bonus = false                 # Souls Compass at Megahorde + Soul Bonus
+craft_rage_pill = false                  # Rage Pill at Megahorde + Soul Bonus
+craft_dimensional_staff = false          # once per run, at the first Megahorde
+craft_bidimensional_staff = false        # once per run, at the first Megahorde
+
+[debug]
+log_dir = "logs"                         # logs, screenshots and the black box go here
+log_level = "INFO"                       # DEBUG also traces every pixel search in the log file
+save_frames = true                       # PNG screenshots at minigames, timeouts and crashes
+blackbox_fps = 4                         # black box: record the game this many times a second (0 = off),
+blackbox_minutes = 60                    # keeping the last this many minutes in logs/blackbox (about 1 GB)
