@@ -192,3 +192,44 @@ def test_quiet_pixel_search_logs_only_hits(game, fake, caplog) -> None:
         assert not game.pixel_is(650, 36, 0xCA9700, quiet=True)
     lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith("pixel_search")]
     assert len(lines) == 1 and lines[0].startswith("pixel_search (385,280,")
+
+
+def key_times(fake) -> list[tuple[str, bool, float]]:
+    """Record (key, down, t) for every key event from now on."""
+    times: list[tuple[str, bool, float]] = []
+    fake.on_action = lambda a: times.append((a[1], a[2], fake.t)) if a[0] == "key" else None
+    return times
+
+
+def test_longer_holds_lengthen_the_press_and_shorten_the_wait_after_it(game, fake) -> None:
+    times = key_times(fake)
+    with game.longer_holds(15):
+        game.hold(100, 400)
+        game.hold(80, 300)
+
+    (_, _, down1), (_, _, up1), (_, _, down2), (_, _, up2) = times
+    assert 115 <= up1 - down1 < 120  # held 15 ms longer
+    assert 500 <= down2 - down1 < 505  # press to next press: still 100 + 400
+    assert 95 <= up2 - down2 < 100
+
+
+def test_longer_holds_never_wait_less_than_nothing(game, fake) -> None:
+    times = key_times(fake)
+    with game.longer_holds(15):
+        game.hold(30, 10)
+        game.hold(30, 0)
+
+    (_, _, down1), _, (_, _, down2), _ = times
+    assert 45 <= down2 - down1 < 50  # 45 ms held, no wait left
+
+
+def test_holds_outside_longer_holds_are_unchanged(game, fake) -> None:
+    times = key_times(fake)
+    with game.longer_holds(15):
+        pass
+    game.hold(100, 400)
+    game.hold(80, 0)
+
+    (_, _, down1), (_, _, up1), (_, _, down2), _ = times
+    assert 100 <= up1 - down1 < 105
+    assert 500 <= down2 - down1 < 505

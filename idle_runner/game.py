@@ -64,6 +64,7 @@ class Game:
         self.tolerance = tolerance
         self.frames_dir = frames_dir
         self.size = backend.size()
+        self.extra_hold_ms: float = 0  # see longer_holds()
 
     # --- time: AutoIt Sleep / TimerInit / TimerDiff ---
     def now(self) -> float:
@@ -196,6 +197,17 @@ class Game:
             raise
         event("routine_end", name=name, ms=round(self.now() - start))
 
+    @contextmanager
+    def longer_holds(self, extra_ms: float) -> Iterator[None]:
+        """Every hold() inside is `extra_ms` longer and the wait after it as much shorter (never below 0), so
+        press-to-press timing stays. Presses here act 10-20 ms shorter than sent: bonus-stage and Ascending
+        Heights jumps came out ~10 px low (porting plan, section 3)."""
+        before, self.extra_hold_ms = self.extra_hold_ms, extra_ms
+        try:
+            yield
+        finally:
+            self.extra_hold_ms = before
+
     # --- input (refused while the game isn't focused) ---
     def _require_focus(self) -> None:
         if not self.backend.is_active():
@@ -303,6 +315,8 @@ class Game:
         auto-repeating into the newly focused window.
         """
         self._require_focus()
+        if self.extra_hold_ms:
+            press_ms, post_ms = press_ms + self.extra_hold_ms, max(0.0, post_ms - self.extra_hold_ms)
         inputs.info("hold %s %d ms, then %d ms", key, press_ms, post_ms)
         self.backend.key(key, True)
         try:

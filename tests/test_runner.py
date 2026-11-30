@@ -864,3 +864,34 @@ def test_buy_now_waits_for_a_minigame(game, fake, jumper, monkeypatch) -> None:
     fake.t += 6_000
     runner.tick()
     assert calls == ["bonus stage", "buy"]
+
+
+def two_jumps(g: Game) -> list[float]:
+    """Hold Up 100 ms then wait 400 ms, then hold it 80 ms; (first held ms, press to press ms, last held ms)."""
+    times: list[float] = []
+    g.backend.on_action = lambda a: times.append(g.backend.t) if a[0] == "key" else None
+    g.hold(100, 400)
+    g.hold(80, 0)
+    g.backend.on_action = None
+    return [times[1] - times[0], times[2] - times[0], times[3] - times[2]]
+
+
+@pytest.mark.parametrize("minigame", ["bonus_stage", "ascending_heights"])
+def test_minigame_jumps_are_held_longer_by_the_setting(game, fake, jumper, monkeypatch, minigame: str) -> None:
+    jumps: list[list[float]] = []
+    monkeypatch.setattr(runner_module, minigame, lambda g, *_: jumps.append(two_jumps(g)))
+    if minigame == "bonus_stage":
+        fake.paint(660, 254, 0xFFE737)
+        fake.paint(638, 236, 0xFFBB31)
+    else:
+        fake.paint(671, 213, 0xC2F4F9)
+        fake.paint(637, 300, 0xFFCC66)
+    runner = Runner(game, replace(Settings(), extra_hold_ms=20), jumper)
+    fake.t += 6_000
+    runner.tick()
+    after = two_jumps(game)  # outside the minigame
+
+    (held, press_to_press, last), = jumps
+    assert 120 <= held < 125 and 500 <= press_to_press < 505 and 100 <= last < 105
+    held, press_to_press, last = after
+    assert 100 <= held < 105 and 500 <= press_to_press < 505 and 80 <= last < 85
