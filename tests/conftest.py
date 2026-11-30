@@ -6,7 +6,7 @@ import pytest
 
 from idle_runner.game import Game
 from idle_runner.log import setup_logging
-from tests.fakes import OFFSET, FakeBackend, FakeJumper
+from tests.fakes import OFFSET, FakeBackend, FakeJumper, FakePopen
 
 
 @pytest.fixture(autouse=True)
@@ -46,3 +46,12 @@ def game(fake: FakeBackend, tmp_path: Path) -> Game:
 @pytest.fixture
 def jumper() -> FakeJumper:
     return FakeJumper()
+
+
+@pytest.fixture
+def fake_bot(monkeypatch) -> type[FakePopen]:
+    """BotControl starts FakePopen instead of the bot."""
+    import idle_runner.control
+    FakePopen.started, FakePopen.output, FakePopen.last = [], [], None
+    monkeypatch.setattr(idle_runner.control.subprocess, "Popen", FakePopen)
+    return FakePopen

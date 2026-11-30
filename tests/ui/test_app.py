@@ -6,22 +6,28 @@ from pathlib import Path
 
 import pytest
 
+import idle_runner.control as control_module
 import idle_runner.ui.app as app_module
-from idle_runner.ui.app import PAGES, App, BotProcess, GameProbe
+from idle_runner.control import BotControl
+from idle_runner.ui.app import PAGES, App
 
 pytestmark = pytest.mark.skipif(sys.platform == "linux" and not os.environ.get("DISPLAY"), reason="needs a display")
+
+
+def no_game(name: str):
+    raise RuntimeError("Idle Slayer isn't running")
 
 
 @pytest.fixture
 def window(tmp_path, monkeypatch, root):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(app_module, "latest_tag", lambda: None)  # no network in tests
-    monkeypatch.setattr(GameProbe, "status", lambda self, name: ("off", "Idle Slayer isn't running"))
+    monkeypatch.setattr(control_module, "open_backend", no_game)
 
     def build(config_text: str = "") -> App:
         config = tmp_path / "config.toml"
         config.write_text(config_text, encoding="utf-8")
-        return App(root, config)
+        return App(root, BotControl(config))
 
     return build
 
@@ -72,38 +78,6 @@ def test_an_invalid_value_is_shown_and_not_saved(window, tmp_path) -> None:
     assert (tmp_path / "config.toml").read_text(encoding="utf-8") == ""
 
 
-def test_the_bot_stops_when_its_stdin_closes(monkeypatch, tmp_path) -> None:
-    started = []
-
-    class FakePopen:
-        def __init__(self, args, **kwargs) -> None:
-            started.append((args, kwargs))
-            self.stdin = open(os.devnull, "w", encoding="utf-8")
-            self.stdout = iter(["Bot started\n"])
-
-        def poll(self):
-            return None if not self.stdin.closed else 0
-
-    monkeypatch.setattr(app_module.subprocess, "Popen", FakePopen)
-    bot = BotProcess()
-    bot.start(tmp_path / "config.toml")
-    assert bot.running() and started[0][0][-1] == "--stop-on-stdin-eof"
-    assert started[0][1]["stdin"] == app_module.subprocess.PIPE
-
-    bot.stop()
-
-    assert not bot.running()
-
-
-def test_the_game_probe_never_raises(monkeypatch) -> None:
-    def broken(name: str):
-        raise RuntimeError("no display")
-
-    monkeypatch.setattr(app_module, "open_backend", broken)
-
-    assert GameProbe().status("Idle Slayer") == ("off", "Idle Slayer isn't running")
-
-
 def test_the_support_button_opens_the_donation_page(window, monkeypatch) -> None:
     monkeypatch.setattr(app_module, "DONATE_URL", "https://ko-fi.com/example")
     opened = []
@@ -132,9 +106,9 @@ def test_the_dashboard_buttons_keep_their_width(window) -> None:
     assert slaves.index(app.start_button.master) < slaves.index(app.state_label.master)  # room for it first
 
 
-def test_the_dashboard_says_what_the_bot_is_doing(window, tmp_path, monkeypatch) -> None:
+def test_the_dashboard_says_what_the_bot_is_doing(window, tmp_path, fake_bot) -> None:
     app = window()
-    monkeypatch.setattr(app.bot, "running", lambda: True)
+    app.start_button.invoke()
     events = tmp_path / "logs" / "events.jsonl"
     events.parent.mkdir(exist_ok=True)
     with events.open("a", encoding="utf-8") as f:
@@ -149,15 +123,13 @@ def test_the_dashboard_says_what_the_bot_is_doing(window, tmp_path, monkeypatch)
     assert app.state_detail.cget("text").startswith("Playing while the game is in front")
 
 
-def test_check_game_settings_now_asks_the_running_bot(window, monkeypatch) -> None:
-    import io
+def test_check_game_settings_now_asks_the_running_bot(window, fake_bot) -> None:
     app = window()
-    stdin = io.StringIO()
-    monkeypatch.setattr(app.bot, "process", type("P", (), {"stdin": stdin, "poll": lambda self: None})())
+    app.start_button.invoke()
 
     app.settings_page.check_button.invoke()
 
-    assert stdin.getvalue() == "check-settings\n"
+    assert fake_bot.last.stdin.getvalue() == "check-settings\n"
     assert "few seconds" in app.settings_page.message.cget("text")
 
 
@@ -195,15 +167,13 @@ def test_the_language_setting_shows_names_and_saves_codes(window, tmp_path) -> N
     assert 'language = "es"' in (tmp_path / "config.toml").read_text(encoding="utf-8")
 
 
-def test_buy_now_asks_the_running_bot(window, monkeypatch) -> None:
-    import io
+def test_buy_now_asks_the_running_bot(window, fake_bot) -> None:
     app = window()
-    stdin = io.StringIO()
-    monkeypatch.setattr(app.bot, "process", type("P", (), {"stdin": stdin, "poll": lambda self: None})())
+    app.start_button.invoke()
 
     app.buy_button.invoke()
 
-    assert stdin.getvalue() == "buy-now\n"
+    assert fake_bot.last.stdin.getvalue() == "buy-now\n"
     assert "few seconds" in app.feed[-1][2]
 
 
