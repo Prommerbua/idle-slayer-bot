@@ -216,6 +216,18 @@ def test_minigame_jumps_are_held_15_ms_longer_unless_set_otherwise(tmp_path) -> 
         load_settings(write(tmp_path, "[minigames]\nextra_hold_ms = -5\n"))
 
 
+def test_equipment_every_visits_defaults_to_five_and_is_at_least_one(tmp_path) -> None:
+    assert load_settings(write(tmp_path, "")).equipment_every_visits == 5
+    assert load_settings(write(tmp_path, "[general]\nequipment_every_visits = 1\n")).equipment_every_visits == 1
+    with pytest.raises(ValueError, match="equipment_every_visits must be 1-100"):
+        load_settings(write(tmp_path, "[general]\nequipment_every_visits = 0\n"))
+
+
+def test_jump_in_background_is_on_by_default(tmp_path) -> None:
+    assert load_settings(write(tmp_path, "")).jump_in_background is True
+    assert not load_settings(write(tmp_path, "[general]\njump_in_background = false\n")).jump_in_background
+
+
 def test_keep_jumping_in_menus_is_off_by_default(tmp_path) -> None:
     assert load_settings(write(tmp_path, "")).keep_jumping_in_menus is False
     assert load_settings(write(tmp_path, "[general]\nkeep_jumping_in_menus = true\n")).keep_jumping_in_menus

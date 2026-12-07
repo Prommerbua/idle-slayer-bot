@@ -1,4 +1,9 @@
-"""CirclePortals from Idle Runner.au3: take the next portal destination whenever the portal is ready."""
+"""CirclePortals from Idle Runner.au3: take the next portal destination whenever the portal is ready.
+
+Without Portal Dominum there is no destination list: the portal button opens a portal at once, to a zone the game
+picks, and the button starts its 60-minute countdown within 200 ms (the user's game, 2026-12-01 to 12-06: eight
+"Portal destination not found" frames, each showing that portal). The bot then has nothing to choose.
+"""
 from idle_runner.game import STUCK_MS, Game
 from idle_runner.log import event
 from idle_runner.shop import SCROLLBAR_GRAY, scroll_to_top
@@ -19,13 +24,21 @@ PORTAL_COLORS = {
 def portal_ready(game: Game) -> bool:
     """The portal button is visible and shows no countdown."""
     visible = game.pixel_is(1180, 166, 0x830399) or game.pixel_is(1180, 166, 0x290130)
-    return visible and game.pixel_search(1154, 144, 1210, 155, 0xFFFFFF, variation=9) is None
+    return visible and not countdown_shown(game)
+
+
+def countdown_shown(game: Game) -> bool:
+    return game.pixel_search(1154, 144, 1210, 155, 0xFFFFFF, variation=9) is not None
 
 
 def take_portal(game: Game, count: int) -> None:
     color = PORTAL_COLORS[count]
     game.click(1180, 150)  # portal button
     game.sleep(300)
+    if countdown_shown(game):  # no list: the game opened a portal to a zone of its own choosing
+        event("Portal opened by the game")
+        game.sleep(10_000)
+        return
     game.move(867, 300)  # over the destination list's scrollbar
     game.sleep(200)
     scroll_to_top(game, 875, 250, "portals")

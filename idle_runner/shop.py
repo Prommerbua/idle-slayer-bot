@@ -51,7 +51,6 @@ CANT_ASCEND_CLOSE = 0xAF0000
 ASCEND_ICON = 0xA328B3  # magenta of the dialogs' Ascension icon; Ultra Ascend is cyan and dark blue
 FIRST_SEPARATOR_Y = 153  # line above the first Upgrades row when the list is at its top
 
-
 def daily_quests_day() -> int:
     """The current Daily Quests day. They reset at 00:00 UTC (21:00 in Argentina: the wiki, and the "New in"
     countdown on 2026-10-26). The day starts 10 minutes late here, so a look just before the reset never
@@ -116,14 +115,21 @@ def first_row_after_quest_rewards(game: Game) -> int:
 
 
 class Shop:
-    def __init__(self, game: Game) -> None:
+    def __init__(self, game: Game, equipment_every_visits: int = 5) -> None:
         self.game = game
+        # Not in the original (user's rule, 2026-12-05): a visit that buys no upgrade skips equipment, so coins
+        # add up for the next upgrade; every this many such visits in a row it buys equipment anyway.
+        self.equipment_every_visits = equipment_every_visits
         # $iAutoBuyLoopAmount: caps the BuyUpgrade <-> BuyEquipment rounds at 6. The main loop
         # resets it before each timed buy; nothing else does (known issue kept from the original).
         self.loop_amount = 0
         self.upgrades_bought = 0
         self.equipment_buys = 0
         self.opened = False  # whether the last auto_upgrade got the shop open
+        # The next visit buys equipment even without an upgrade: true at the start and after an ascension
+        # (the runner sets it), when only the sword is affordable.
+        self.equipment_due = True
+        self.visits_without_upgrade = 0  # visits in a row that bought no upgrade
         self.dailies_day: int | None = None  # the Daily Quests day whose "+2" was taken or looked for
 
     def close_if_open(self) -> None:
@@ -299,8 +305,17 @@ class Shop:
                 event("Upgrade click had no effect", y=y)
                 break
         # The original went on to equipment only after buying an upgrade, so right after an ascension
-        # (nothing but the sword affordable) it bought nothing. The first round always buys equipment.
-        if (bought or self.loop_amount == 0) and self.loop_amount < 6:
+        # (nothing but the sword affordable) it bought nothing. The first round buys equipment anyway when
+        # equipment is due or this is the equipment_every_visits-th visit in a row without an upgrade.
+        equipment = bought
+        if self.loop_amount == 0:
+            self.visits_without_upgrade = 0 if bought else self.visits_without_upgrade + 1
+            if not bought and (self.equipment_due or self.visits_without_upgrade >= self.equipment_every_visits):
+                event("Equipment without an upgrade", visits=self.visits_without_upgrade, due=self.equipment_due)
+                equipment = True
+                self.visits_without_upgrade = 0
+            self.equipment_due = False
+        if equipment and self.loop_amount < 6:
             self.loop_amount += 1
             self.buy_equipment()
         else:

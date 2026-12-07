@@ -4,6 +4,6 @@ The Python package keeps its first name, `idle_runner`; everything users see say
 
 __version__ = "3.0.0"
 NAME = "Idle Slayer Bot"
-REPO = "santiguti/idle-slayer-bot"
-# Where the window's "Support Idle Slayer Bot" button leads (e.g. a Ko-fi page). Empty: no button.
-DONATE_URL = "https://ko-fi.com/santiguti"
+REPO = "Prommerbua/idle-slayer-bot"  # issues, releases and the update check
+# Where the window's "Buy me a coffee" button and the Help page's support link lead. Empty: neither.
+DONATE_URL = "https://buymeacoffee.com/prommerbua"

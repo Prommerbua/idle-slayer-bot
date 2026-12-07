@@ -5,7 +5,7 @@ from dataclasses import replace
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QDropEvent
-from PySide6.QtWidgets import (QAbstractItemView, QHBoxLayout, QLabel, QLineEdit, QPushButton, QTreeWidget,
+from PySide6.QtWidgets import (QAbstractItemView, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QPushButton, QTreeWidget,
                                QTreeWidgetItem, QVBoxLayout)
 
 from idle_runner.control import NODES, RECOMMENDED_ORDER, BotControl, Status
@@ -31,6 +31,11 @@ class NodeList(QTreeWidget):
         self.setColumnCount(len(columns))
         self.setHeaderLabels([t(c) for c in columns])
         self.setRootIsDecorated(False)
+        header = self.header()
+        header.setStretchLastSection(False)
+        for column, title in enumerate(self.columns):  # the names get the room, the rest what they need
+            header.setSectionResizeMode(column, QHeaderView.ResizeMode.Stretch if title == "Node"
+                                        else QHeaderView.ResizeMode.ResizeToContents)
         self.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         if on_drop:
             self.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)

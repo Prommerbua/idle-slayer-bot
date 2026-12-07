@@ -84,10 +84,67 @@ def play_minions_tab(fake, monkeypatch, available: int | None, takes_effect: boo
 def test_sends_every_minion_the_sp_covers(game, fake, monkeypatch, event_names) -> None:
     sent = play_minions_tab(fake, monkeypatch, available=526)
 
-    assert send_minions(game) == Visit([10, 150], bonus=False)  # the costs it sent: they tell when each mission ends
+    assert send_minions(game)[:3] == Visit([10, 150], bonus=False)[:3]  # the costs it sent: they tell when each mission ends
     assert sent == [10, 150]
     assert event_names().count("Minion sent") == 2
     assert fake.clicks()[-1] == (570, 694)  # closed the panel
+
+
+def test_a_sent_minion_s_portrait_is_kept(game, fake, monkeypatch) -> None:
+    play_minions_tab(fake, monkeypatch, available=526)
+
+    portraits = send_minions(game).portraits
+
+    assert sorted(portraits) == [10, 150]
+    knight = portraits[10]
+    assert knight.shape == (99, 100, 3)
+    grey = (knight == minions.ROW_GREY).all(axis=2)
+    assert grey[0].all() and grey[-1].all() and grey[:, 0].all() and grey[:, -1].all()  # all of it, with a margin
+    assert (~grey).sum() > 2_000  # the knight himself
+
+
+def test_a_visit_reads_the_minions_already_away(game, fake, monkeypatch, events) -> None:
+    # Sent by hand or before a restart: the window learns their missions from the screen.
+    play_minions_tab(fake, monkeypatch, available=1_676)
+    fake.on_action, act = None, fake.on_action
+
+    def away_panel(action: tuple) -> None:
+        act(action)
+        if action[0] == "click" and (action[1] + OFFSET[0], action[2] + OFFSET[1]) == (332, 680):
+            show_panel(fake, "away-1676")
+
+    fake.on_action = away_panel
+
+    visit = send_minions(game)
+
+    assert visit.sent == [] and visit.away == {10: 2 * 3600 + 41 * 60, 150: 3 * 3600 + 11 * 60}
+    assert sorted(visit.portraits) == [10, 150]
+    assert not [r for r in events() if r["event"] == "Minion mission not read"]
+
+
+def test_an_unreadable_time_left_is_noted_once(game, fake, monkeypatch, events) -> None:
+    show_panel(fake, "away-1676")
+    monkeypatch.setattr(minions, "time_left", lambda game, top, height: None)
+    away, portraits, noted = {}, {}, set()
+
+    for _ in range(2):  # pages overlap
+        minions.read_away(game, away, portraits, noted)
+
+    assert away == {} and portraits == {}
+    unread = [r for r in events() if r["event"] == "Minion mission not read"]
+    assert [r["minion"] for r in unread] == ["White Knight", "Dark Wizard"]
+
+
+@pytest.mark.parametrize(("name", "row"), [("send-526", 222 + 31), ("prestige-send-150", None),
+                                           ("es-send-149022", 120 + 31)])
+def test_the_portrait_sits_left_of_its_button_in_every_layout(game, fake, name: str, row: int | None) -> None:
+    show_panel(fake, name)
+    top, height = dict(minions.buttons(game)).popitem() if row is None else (row, dict(minions.buttons(game))[row])
+
+    grey = (minions.portrait(game, top, height) == minions.ROW_GREY).all(axis=2)
+
+    assert grey[0].all() and grey[-1].all() and grey[:, 0].all() and grey[:, -1].all()
+    assert (~grey).sum() > 2_000
 
 
 def test_never_clicks_a_mission_the_sp_does_not_cover(game, fake, monkeypatch, events) -> None:
@@ -184,6 +241,21 @@ def test_claims_a_finished_mission_then_sends_the_minion_again(game, fake, monke
 BOXES = Path(__file__).parent / "fixtures" / "boxes"
 
 
+def test_a_visit_that_cannot_open_the_panel_says_so(game, fake, events) -> None:
+    # Live 2026-12-05 14:29: a Chest Hunt was on screen; the clicks opened nothing.
+    visit = send_minions(game)
+
+    assert visit.failed and visit.sent == []
+    shown = [r for r in events() if r["event"] == "Minions tab not shown"]
+    assert shown and shown[-1]["reason"] == "ascension panel not open"
+
+
+def test_a_whole_visit_has_not_failed(game, fake, monkeypatch) -> None:
+    play_minions_tab(fake, monkeypatch, available=526)
+
+    assert not send_minions(game).failed
+
+
 def test_a_box_beside_the_panel_cuts_the_visit_short(game, fake, monkeypatch, event_names) -> None:
     # Live 2026-11-12 00:36: a Random Box floated past the open Minions tab while the jumper waited, and was lost.
     sent = play_minions_tab(fake, monkeypatch, available=526)
@@ -196,7 +268,7 @@ def test_a_box_beside_the_panel_cuts_the_visit_short(game, fake, monkeypatch, ev
 
     fake.on_action = act
 
-    assert send_minions(game) == Visit([10], bonus=False, box=True)  # the White Knight's mission is still counted
+    assert send_minions(game)[:3] == Visit([10], bonus=False, box=True)[:3]  # the White Knight's mission is still counted
     assert sent == [10] and not [c for c in fake.clicks() if in_button(c, DARK_WIZARD)]
     assert fake.clicks()[-1] == (570, 694)  # closed the panel: the jumper can get the box
     assert "Minions visit cut short" in event_names()
@@ -450,7 +522,7 @@ def play_daily_bonus(fake, takes_effect: bool = True) -> None:
 def test_takes_the_daily_bonus_after_sending_while_minions_are_away(game, fake, event_names) -> None:
     play_daily_bonus(fake)
 
-    assert send_minions(game) == Visit([], bonus=True)
+    assert send_minions(game)[:3] == Visit([], bonus=True)[:3]
     assert fake.clicks()[-2:] == [(328, 191), (570, 694)]  # the banner, then the panel's X
     assert "Minions daily bonus taken" in event_names()
 
@@ -458,7 +530,7 @@ def test_takes_the_daily_bonus_after_sending_while_minions_are_away(game, fake, 
 def test_a_daily_bonus_click_without_effect_is_reported(game, fake, event_names) -> None:
     play_daily_bonus(fake, takes_effect=False)
 
-    assert send_minions(game) == Visit([], bonus=False)
+    assert send_minions(game)[:3] == Visit([], bonus=False)[:3]
     assert fake.clicks().count((328, 191)) == 1
     assert "Minions daily bonus click had no effect" in event_names()
 
@@ -474,7 +546,7 @@ def test_the_daily_bonus_waits_while_no_minion_is_away(game, fake, monkeypatch) 
             fake.frame[108:211, :640] = read_png(FIXTURES / "daily-bonus.png")[108:211]
 
     fake.on_action = with_banner
-    assert send_minions(game) == Visit([], bonus=False)
+    assert send_minions(game)[:3] == Visit([], bonus=False)[:3]
     assert (328, 191) not in fake.clicks()
 
 

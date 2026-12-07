@@ -33,6 +33,14 @@ class AscensionEstimate:
     eta: str | None  # the clock time the target is reached at ("15:25"), with `minutes`
 
 
+@dataclass(frozen=True)
+class MinionMission:
+    """A minion out on a mission the bot sent it on (runner.report_missions)."""
+    minion: str  # its name in English ("White Knight")
+    cost: int  # the mission's SP: names the minion's portrait (state.minion_portraits)
+    ends_ts: float  # when it's back (time.time())
+
+
 @dataclass
 class Session:
     state: str = "stopped"  # "stopped" | "running" | "paused" | "game lost"
@@ -50,6 +58,7 @@ class Session:
     quests: int = 0
     problems: int = 0
     nodes_bought: set[str] = field(default_factory=set)  # the names behind `tree_nodes`
+    missions: list[MinionMission] = field(default_factory=list)  # the minions out, soonest back first
 
 
 def apply(session: Session, record: dict) -> None:
@@ -94,6 +103,9 @@ def apply(session: Session, record: dict) -> None:
         session.boxes += 1
     elif name == "Quest Claimed":
         session.quests += 1
+    elif name == "Minion missions":
+        session.missions = [MinionMission(str(m.get("minion", "")), int(m.get("cost", 0)), float(m.get("ends_ts", 0)))
+                            for m in record.get("missions", []) if isinstance(m, dict)]
     if name in ANOMALIES:
         session.problems += 1
 

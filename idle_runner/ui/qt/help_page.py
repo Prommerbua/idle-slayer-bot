@@ -1,7 +1,7 @@
 """The Help page: how to set up the game, what the bot never does, and links."""
 import webbrowser
 
-from PySide6.QtWidgets import QGroupBox, QLabel, QPushButton, QVBoxLayout
+from PySide6.QtWidgets import QFrame, QLabel, QPushButton, QVBoxLayout
 
 from idle_runner import DONATE_URL, REPO
 from idle_runner.ui.i18n import t
@@ -16,8 +16,8 @@ SETUP = """Before you start, in Idle Slayer:
 At the first Start of each day the bot reads these settings (then presses Cancel) and lists any wrong
 one under Problems. Settings, "Check game settings now" reads them again.
 
-The bot only plays while the game window is in front. Click another window to pause it, click the game to
-resume. On Windows, Home pauses and resumes it from any window."""
+The bot only plays while the game window is in front. Click another window to pause it (on Windows it keeps
+jumping there, see Settings), click the game to resume. On Windows, Home pauses and resumes it from any window."""
 SAFETY = """What the bot will never do:
 •  Read or change the game's memory, files or network. It only looks at the window and presses keys.
 •  Spend jewels. It presses Buy in the tree only when the game shows enough Slayer Points.
@@ -34,8 +34,7 @@ class HelpPage(Page):
         layout = QVBoxLayout(self)
         self.setup = self.panel(layout, t("Set up the game"), t(SETUP))
         self.safety = self.panel(layout, t("Safety"), t(SAFETY))
-        links = QGroupBox(t("Links"))
-        links_layout = QVBoxLayout(links)
+        links, links_layout = self.card(layout, t("Links"))
         self.links: dict[str, QPushButton] = {}  # by their English text
         for text, url in link_list():
             button = QPushButton(t(text))
@@ -43,16 +42,26 @@ class HelpPage(Page):
             button.clicked.connect(lambda _=False, u=url: webbrowser.open(u))
             links_layout.addWidget(button)
             self.links[text] = button
-        layout.addWidget(links)
         layout.addStretch(1)
 
     @staticmethod
-    def panel(layout: QVBoxLayout, title: str, text: str) -> QLabel:
-        box = QGroupBox(title)
+    def card(layout: QVBoxLayout, title: str) -> tuple[QFrame, QVBoxLayout]:
+        """A card headed `title`, added to `layout`."""
+        box = QFrame()
+        box.setObjectName("card")
+        inner = QVBoxLayout(box)
+        inner.setContentsMargins(18, 12, 18, 14)
+        heading = QLabel(title)
+        heading.setObjectName("heading")
+        inner.addWidget(heading)
+        layout.addWidget(box)
+        return box, inner
+
+    @classmethod
+    def panel(cls, layout: QVBoxLayout, title: str, text: str) -> QLabel:
         label = QLabel(text)
         label.setWordWrap(True)
-        QVBoxLayout(box).addWidget(label)
-        layout.addWidget(box)
+        cls.card(layout, title)[1].addWidget(label)
         return label
 
 

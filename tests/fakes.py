@@ -48,6 +48,10 @@ class FakeBackend:
         """Names of pressed keys, in order."""
         return [a[1] for a in self.actions if a[0] == "key" and a[2]]
 
+    def posts(self) -> list[str]:
+        """Names of keys pressed through the window's message queue (the game unfocused), in order."""
+        return [a[1] for a in self.actions if a[0] == "post" and a[2]]
+
     # --- Backend protocol ---
     def find_window(self) -> None:
         pass
@@ -77,6 +81,9 @@ class FakeBackend:
 
     def key(self, name: str, down: bool) -> None:
         self._record(("key", name, down))
+
+    def post_key(self, name: str, down: bool) -> None:
+        self._record(("post", name, down))
 
     def now_ms(self) -> float:
         self.t += self.tick_ms

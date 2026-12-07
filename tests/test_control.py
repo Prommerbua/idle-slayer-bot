@@ -301,6 +301,26 @@ def test_buy_now_asks_the_running_bot(tmp_path, fake_bot) -> None:
     assert fake_bot.last.stdin.getvalue() == "buy-now\n"
 
 
+def test_ascend_now_asks_the_running_bot(tmp_path, fake_bot) -> None:
+    control = control_with(tmp_path)
+    assert not control.ascend_now()  # no bot to ask
+
+    control.start()
+
+    assert control.ascend_now()
+    assert fake_bot.last.stdin.getvalue() == "ascend-now\n"
+
+
+
+
+def test_a_minion_s_portrait_is_found_beside_the_state(tmp_path) -> None:
+    control = control_with(tmp_path)
+    assert control.minion_portrait(10) is None
+
+    (tmp_path / "minions").mkdir()
+    (tmp_path / "minions" / "10.png").write_bytes(b"png")
+
+    assert control.minion_portrait(10) == tmp_path / "minions" / "10.png"
 def test_check_game_settings_asks_the_running_bot(tmp_path, fake_bot) -> None:
     control = control_with(tmp_path)
     control.start()

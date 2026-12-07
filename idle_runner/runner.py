@@ -2,6 +2,7 @@
 import dataclasses
 import signal
 import threading
+import time
 from collections.abc import Callable
 from datetime import date, datetime
 from pathlib import Path
@@ -15,7 +16,7 @@ from idle_runner.game import Game
 from idle_runner.game_settings import check_game_settings
 from idle_runner.log import event, log
 from idle_runner.minigames.chest_hunt import chest_hunt
-from idle_runner.minions import DAILY_BONUS_MS, mission_ms, send_minions
+from idle_runner.minions import DAILY_BONUS_MS, MINION_NAMES, mission_ms, send_minions
 from idle_runner.minigames.bonus_stage import bonus_stage
 from idle_runner.minigames.boss import boss_fight_knight, boss_fight_victor
 from idle_runner.minigames.ascending_heights import ascending_heights
@@ -23,7 +24,8 @@ from idle_runner.portals import portal_ready, take_portal
 from idle_runner.repeater import Repeater
 from idle_runner.shop import Shop
 from idle_runner.souls_multiplier import souls_multiplier_active
-from idle_runner.state import load_state, update_state
+from idle_runner.png import write_png
+from idle_runner.state import load_state, minion_portraits, update_state
 from idle_runner.tree import Tree
 from idle_runner.game import PAUSED_REASON, GameUnavailable, WindowGone
 
@@ -31,8 +33,13 @@ EXPECTED_SIZE = (1280, 720)
 WINDOW_RETRY_MS = 2000  # how often to look for the game window again after it is gone
 BOX_RETRY_MS = 15_000  # buy again this soon after a Random Box stopped a buy
 SIX_COIN_TIMEOUT_MS = 120_000  # buy anyway if the counter stays unreadable this long after reading < 6
+# How far a mission's end read from the screen may be from the one the bot worked out before it's taken instead.
+SCREEN_SLACK_S = 120
 MINIONS_EVERY_MS = 60 * 60_000  # while no mission end is known (missions sent by hand or before a restart)
 MINIONS_MARGIN_MS = 60_000  # look a minute after a mission should end
+# After a visit that broke off: live 2026-12-05 14:29 a Chest Hunt kept the panel shut, the Skeleton's ended mission
+# was taken as claimed and the next visit was two hours off, when the next mission ended.
+MINIONS_RETRY_MS = 60_000
 MAX_CONSECUTIVE_CRASHES = 5  # unexpected errors in a row before giving up (e.g. the game window is gone)
 # "MEGA HORDE INCOMING!" (measured 2026-11-02 on 76 hordes recorded 10-29/30). The original's single pixel, the M's
 # left edge, also matches the Ascension and Minions panels (open or closing) and other banners ("Time added to Coin
@@ -70,16 +77,24 @@ class Runner:
         self.s = settings
         self.jumper = jumper
         self.state = state  # state.json: what the bot remembers between starts
-        self.shop = Shop(game)
+        self.shop = Shop(game, settings.equipment_every_visits)
         self.tree = Tree(game, settings.tree_order)
         self.tree_due = settings.auto_buy_tree  # once at start: the user may have ascended by hand
         self.minions_due = True  # once at start too: the node may have been bought by hand
         self.settings_due = True  # the in-game settings the bot needs, at the first start of the day
         self.settings_request = threading.Event()  # set by the window's "Check game settings now"
         self.buy_request = threading.Event()  # set by the window's "Buy now" (Heldof's request, 2026-10-29)
+        self.ascend_request = threading.Event()  # set by the window's "Ascend now" (2026-12-05)
         now = game.now()
         self.timer_minions = now
-        self.minions_back: list[float] = []  # when the missions the bot sent end
+        self.minions_back: list[float] = []  # when the missions end, to look again then
+        # The same missions by cost, as clock times (time.time()): for the window and state.json, so a restart
+        # still knows when they end.
+        self.missions: dict[int, float] = {}
+        for cost, ends in load_state(state).get("minion_missions", {}).items():
+            if str(cost).isdigit() and isinstance(ends, (int, float)):
+                self.missions[int(cost)] = float(ends)
+                self.minions_back.append(now + max(ends - time.time(), 0) * 1000 + MINIONS_MARGIN_MS)
         self.last_slow = now
         self.timer_buy = now
         self.timer_ascend = now
@@ -101,6 +116,8 @@ class Runner:
     def run(self) -> None:
         g = self.game
         event("Bot started", window=f"{g.size[0]}x{g.size[1]}", **dataclasses.asdict(self.s))
+        if self.missions:
+            self.report_missions()
         if g.size != EXPECTED_SIZE:
             log.warning("the game window is %dx%d; it must be 1280x720 or no pixel check will match", *g.size)
             event("Window size mismatch", expected="1280x720", actual=f"{g.size[0]}x{g.size[1]}")
@@ -262,7 +279,11 @@ class Runner:
             # Not in the original: also ascend once the bonus reaches auto_ascend_percent (the wiki's rule).
             reached = bool(s.auto_ascend_percent) and bonus is not None and bonus >= s.auto_ascend_percent
             # When the bonus is reached the sample left the panel open for this: no new panel, so no box check.
-            if s.auto_ascend and (reached or (g.now() - self.timer_ascend > s.auto_ascend_minutes * 60_000
+            if self.ascend_request.is_set():  # the window's "Ascend now": the user asked, so no Souls check
+                if self._clear_of_boxes("auto_ascend"):
+                    self.ascend_request.clear()
+                    self.auto_ascend(None)
+            elif s.auto_ascend and (reached or (g.now() - self.timer_ascend > s.auto_ascend_minutes * 60_000
                                               and self._clear_of_boxes("auto_ascend"))):
                 if souls is None:  # not looked at during the sample
                     souls = souls_multiplier_active(g)
@@ -282,15 +303,53 @@ class Runner:
                 self.timer_minions = g.now()
                 self.minions_back = [t for t in self.minions_back if t > g.now()]
                 visit = self._routine("send_minions", lambda: send_minions(g))
+                clock = time.time()
+                if visit.failed:  # a mission that ended may still wait to be claimed: look again soon
+                    self.minions_back.append(g.now() + MINIONS_RETRY_MS)
+                elif not visit.box:  # it saw the whole list: the missions that ended were claimed
+                    self.missions = {cost: ends for cost, ends in self.missions.items()
+                                     if ends + MINIONS_MARGIN_MS / 1000 > clock}
+                for cost, left in (visit.away or {}).items():  # as the screen showed them
+                    known = self.missions.get(cost)
+                    # The screen shows whole minutes ("2h 41m" is 2h 41m to 2h 42m): a time the bot worked out
+                    # stays unless it's off by more.
+                    if known is None or abs(known - (clock + left)) > SCREEN_SLACK_S:
+                        self.missions[cost] = clock + left
+                        self.minions_back.append(g.now() + left * 1000 + MINIONS_MARGIN_MS)
                 for cost in visit.sent:
                     length = mission_ms(cost, s)
                     if length is not None:
                         self.minions_back.append(g.now() + length + MINIONS_MARGIN_MS)
+                        self.missions[cost] = clock + length / 1000
                 if visit.bonus:  # every mission out ends 3 hours sooner: some may be over already
                     self.minions_back = [t - DAILY_BONUS_MS for t in self.minions_back]
+                    self.missions = {cost: ends - DAILY_BONUS_MS / 1000 for cost, ends in self.missions.items()}
                     self.minions_due = True
+                self.keep_portraits(visit.portraits or {})
+                self.report_missions()
+                update_state(self.state, minion_missions={str(cost): round(ends, 1)
+                                                          for cost, ends in self.missions.items()})
                 if visit.box:  # cut short: the rest of the list once the jumper has the box
                     self.minions_due = True
+
+    def report_missions(self) -> None:
+        """The missions out and when each ends, for the window (it lists them on the Dashboard)."""
+        event("Minion missions", missions=[{"minion": MINION_NAMES.get(cost, f"{cost} SP"), "cost": cost,
+                                            "ends_ts": round(ends, 1)} for cost, ends in sorted(self.missions.items(),
+                                                                                                 key=lambda m: m[1])])
+
+    def keep_portraits(self, portraits: dict) -> None:
+        """Each sent minion's portrait, cut from the game window, beside state.json for the window to show. Only
+        on this computer: the game's art is never part of the bot."""
+        folder = minion_portraits(self.state)
+        if folder is None or not portraits:
+            return
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            for cost, pixels in portraits.items():
+                write_png(folder / f"{cost}.png", pixels)
+        except OSError as exc:
+            log.warning("could not keep the minion portraits: %s", exc)
 
     @property
     def ascend_target(self) -> float | None:
@@ -320,6 +379,7 @@ class Runner:
         self.tree_due = self.tree_due or ascended
         if ascended:
             self.estimate.reset()
+            self.shop.equipment_due = True
         if ascended and s.post_ascend_first_buy_seconds:
             self.timer_buy = g.now()
             self.buy_minutes = s.post_ascend_first_buy_seconds / 60
@@ -357,6 +417,7 @@ class Runner:
             event("Coins reached 6", coins=coins)
         self.coins_low_since = None
         self.tree_due = True  # an ascension, maybe by hand: there is SP to spend
+        self.shop.equipment_due = True  # and only the sword is affordable
         self.buy()
         self.timer_buy = g.now()
         if s.post_ascend_first_buy_seconds:

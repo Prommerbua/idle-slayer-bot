@@ -36,7 +36,7 @@ It only **looks at the game window and presses keys**, the same way you would. I
 |---|---|
 | 🏃 **Runs** | Jumps and boosts nonstop, at the rate you choose. |
 | 🎁 **Collects** | Silver and orange boxes, two extra Daily Quests and the minions' Daily Bonus every day. Sends your minions on their missions. |
-| 🛒 **Buys** | Upgrades and equipment every few minutes, and claims quest rewards. Right after an ascension it buys as soon as you have 6 coins, then slows down gradually. |
+| 🛒 **Buys** | Upgrades and equipment every few minutes, and claims quest rewards. When no upgrade is affordable it saves coins for one, buying equipment only every fifth visit (a setting). Right after an ascension it buys as soon as you have 6 coins, then slows down gradually. |
 | 🌀 **Travels** | Takes portals, cycling through the zones if you want. |
 | 😡 **Rages** | Uses rage at Megahordes, optionally only with Soul Bonus. |
 | 🎮 **Plays minigames** | Chest hunts, Bonus Stages 1, 2 and 3, Ascending Heights and the Victor boss fight. |
@@ -83,7 +83,7 @@ At the first start of each day the bot opens the game's Settings, reads these op
 
 **3. Start it:** `idle-slayer-bot` (or `.venv/bin/python -m idle_runner`) opens the window.
 
-Press **Start**, then click on the game. The bot only plays while the game window is focused: switch to another window to pause it, and click the game again to resume. The window shows:
+Press **Start**, then click on the game. The bot only plays while the game window is focused: switch to another window to pause it, and click the game again to resume. On Windows it keeps jumping, boosting and shooting behind other windows, but nothing else: no buying, no clicks, no mouse moves (**Keep jumping behind other windows** on the Settings page). The window shows:
 
 - **Dashboard:** what the bot is doing, whether the game is found at the right size, this run's numbers and the latest events.
 - **Settings:** every option in plain words, saved as you change it.
@@ -138,7 +138,7 @@ The first time the bot presses a key, KDE Plasma on Wayland asks whether to allo
 | | |
 |---|---|
 | 👀 **Always watching** | Checks for Megahordes, chest hunts, quests and silver boxes all the time, with no blind spots. |
-| 🎯 **Easy to control** | Plays while the game is focused. Switch windows to pause it, come back to resume. No hotkeys, no focus stealing. **Buy now** sends it to the shop at once. |
+| 🎯 **Easy to control** | Plays while the game is focused. Switch windows to pause it (on Windows it keeps jumping), come back to resume. No hotkeys, no focus stealing. **Buy now** sends it to the shop at once. |
 | 🛡️ **Safe ascending** | Never clicks the **Ultra Ascend** button: it confirms on a safe spot, and only once the "Are you sure?" dialog is up. It never Ultra Ascends. |
 | ♻️ **Ultra Ascension aware** | Handles the game after an Ultra Ascension: a shop without the Quests tab, no Minions tab, a single Ascend button. |
 | 🔧 **Never gets stuck** | A screen that never shows up is logged with a screenshot and skipped. After 5 errors in a row it stops safely. |
@@ -208,7 +208,7 @@ python3 -m venv .venv
 cp config.example.toml config.toml   # then edit it
 .venv/bin/python -m idle_runner run
 ```
-The bot only sends input while the Idle Slayer window is focused. Alt-tab away to pause it and focus the game again to resume. Stop it with Ctrl+C in the terminal (or Stop in the window). Saving from the window rewrites `config.toml` without comments; `config.example.toml` keeps them.
+The bot only sends input while the Idle Slayer window is focused, except the jump, boost and shoot keys with `jump_in_background` (Windows). Alt-tab away to pause it and focus the game again to resume. Stop it with Ctrl+C in the terminal (or Stop in the window). Saving from the window rewrites `config.toml` without comments; `config.example.toml` keeps them.
 
 ### Calibration and debugging: `probe`
 ```bash
@@ -240,7 +240,7 @@ Coordinates in the code are in the original AutoIt script's frame (window includ
 
 ## 💛 Support
 
-Idle Slayer Bot is free and always will be. If it saves you some clicks and you'd like to say thanks, you can [buy me a coffee on Ko-fi](https://ko-fi.com/santiguti). Bug reports and ideas in [Issues](../../issues) help just as much.
+Idle Slayer Bot is free and always will be. If it saves you some clicks and you'd like to say thanks, you can [buy me a coffee](https://buymeacoffee.com/prommerbua). Bug reports and ideas in [Issues](../../issues) help just as much.
 
 ## 🙏 Credits
 

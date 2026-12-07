@@ -2,7 +2,6 @@
 import os
 
 import pytest
-from PySide6.QtWidgets import QGroupBox
 
 from idle_runner.config import load_settings
 from idle_runner.ui.fields import FIELDS
@@ -123,6 +122,19 @@ def test_the_page_speaks_spanish_when_the_window_does(window, spanish) -> None:
     main = window()
     page = main.settings_page
 
-    assert main.nav.item(list(main.pages).index("Settings")).text() == "Configuración"
+    assert main.nav_buttons["Settings"].toolTip() == "Configuración"
     assert page.inputs["language"].itemText(0) == t("System language") != "System language"
-    assert page.findChild(QGroupBox).title() == t("Window") != "Window"
+    assert page.headings["Window"].text() == t("Window") != "Window"
+
+
+def test_search_shows_only_the_matching_settings(window) -> None:
+    page = window().settings_page
+
+    page.search.setText("minigames longer")
+
+    assert [key for key, row in page.rows.items() if not row.isHidden()] == ["extra_hold_ms"]
+    assert page.cards["Shopping"].isHidden() and not page.cards["Minigames"].isHidden()
+    page.search.setText("nothing like this")
+    assert not page.no_match.isHidden()
+    page.search.clear()
+    assert not any(row.isHidden() for row in page.rows.values())

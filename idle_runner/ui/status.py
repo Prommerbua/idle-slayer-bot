@@ -1,6 +1,9 @@
 """The dashboard's status in words, for every window: what the bot is doing, whether the game was found and the
 ascension estimate. No UI toolkit here."""
-from idle_runner.activity import AscensionEstimate
+import math
+import time
+
+from idle_runner.activity import AscensionEstimate, MinionMission
 from idle_runner.control import GameWindow, Status
 from idle_runner.ui.activity import doing_text
 from idle_runner.ui.i18n import t
@@ -45,6 +48,18 @@ def estimate_text(estimate: AscensionEstimate | None) -> str:
                  percent=percent, target=target, rate=rate)
     return t("Ascension: {percent}% now -> {target}% in ~{minutes} min (~{eta}), {rate}%/min",
              percent=percent, target=target, minutes=round(estimate.minutes), eta=estimate.eta, rate=rate)
+
+
+def mission_text(mission: MinionMission, now: float | None = None) -> tuple[str, str]:
+    """(time left, detail) for a minion on the Dashboard: ("2h 05m", "back at 15:25"), or ("Back", "claimed at the
+    next visit") once its mission is over."""
+    now = time.time() if now is None else now
+    left = mission.ends_ts - now
+    if left <= 0:
+        return t("Back"), t("claimed at the next visit")
+    minutes = math.ceil(left / 60)
+    shown = f"{minutes // 60}h {minutes % 60:02d}m" if minutes >= 60 else f"{minutes}m"
+    return shown, t("back at {time}", time=time.strftime("%H:%M", time.localtime(mission.ends_ts)))
 
 
 def game_text(game: GameWindow) -> tuple[str, str]:

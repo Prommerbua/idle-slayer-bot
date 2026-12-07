@@ -16,6 +16,7 @@ from idle_runner.config import Settings
 from idle_runner.game import Game, Point
 from idle_runner.game_settings import _bands
 from idle_runner.log import event
+from idle_runner.minion_timer import identify, time_left
 from idle_runner.shop import SCROLLBAR_TRACK_1254
 
 SEND = (0x54, 0x17, 0x87)           # "Send on Mission (-N SP)"
@@ -59,6 +60,14 @@ DAILY_BONUS_MS = 3 * 60 * 60_000
 # Mission minutes by cost in SP, which is fixed per minion (wiki, Minions): White Knight, Dark Wizard, Skeleton,
 # Goo Mutant, Stone Golem. The Ninja and the Cyclops cost "50 B" and "100 B", which never read.
 MISSION_MINUTES = {10: 180, 150: 390, 1_000: 180, 1_500: 270, 3_000: 1_380}
+# Each minion by its mission cost (wiki, Minions), in English: the window names them so.
+MINION_NAMES = {10: "White Knight", 150: "Dark Wizard", 1_000: "Skeleton", 1_500: "Goo Mutant", 3_000: "Stone Golem"}
+# A minion's portrait, left of its button: AutoIt x 30-129 (client 22-121), from 108 to 10 px above the bottom of
+# the button, in every layout (with or without a Prestige box, English and Spanish; fixtures/minions, 2026-12-05).
+# Its background is the row's grey.
+PORTRAIT_LEFT, PORTRAIT_RIGHT = 30, 129
+PORTRAIT_ABOVE, PORTRAIT_BELOW = 108, 10
+ROW_GREY = (0x45, 0x45, 0x45)
 # Divinities that make missions faster. They add up and shorten the mission: with the first two the White
 # Knight takes "under 2 hours" (wiki), 3 h x (1 - 0.35).
 SPEEDUPS = {"work_benefits": 0.15, "improved_work_conditions": 0.20, "greeks_blessing": 0.25}
@@ -210,11 +219,24 @@ def minions_shown(game: Game) -> bool:
     return False
 
 
+def portrait(game: Game, top: int, height: int) -> np.ndarray:
+    """The portrait of the minion whose button's top edge is at `top` (AutoIt y), `height` px of colour tall."""
+    bottom = top + height
+    return game.grab(PORTRAIT_LEFT, bottom - PORTRAIT_ABOVE, PORTRAIT_RIGHT, bottom - PORTRAIT_BELOW)
+
+
 class Visit(NamedTuple):
     """What a visit to the Minions tab did."""
     sent: list[int]    # the costs of the missions sent: they tell when each one ends
     bonus: bool        # the Daily Bonus was taken: every mission out ends 3 hours sooner
     box: bool = False  # cut short by a Random Box: to be made again once the jumper has it
+    portraits: dict[int, np.ndarray] | None = None  # the sent and away minions' portraits, by cost
+    # The minions seen on a mission, by cost: the seconds left on it as read from the screen (minion_timer), so
+    # missions sent by hand or before a restart are known too.
+    away: dict[int, int] | None = None
+    # The visit broke off before it had looked at every minion (the panel or the tab didn't show, a claim or send
+    # had no effect): a mission that ended may still wait to be claimed.
+    failed: bool = False
 
 
 def box_came(game: Game, wait_ms: float = 0) -> bool:
@@ -230,6 +252,31 @@ def box_came(game: Game, wait_ms: float = 0) -> bool:
     return True
 
 
+def read_away(game: Game, away: dict[int, int], portraits: dict[int, np.ndarray], noted: set[str]) -> None:
+    """Add the away minions shown to `away` (cost: seconds left) and their portraits to `portraits`. Something not
+    read is logged once a visit (`noted`), with the frame, so its glyphs can be added."""
+    for top, height in buttons(game, AWAY):
+        picture = portrait(game, top, height)
+        cost = identify(picture, ROW_GREY)
+        if cost is None:
+            if "minion" not in noted:
+                noted.add("minion")
+                event("Minion mission not read", reason="minion not recognised")
+                game.save_frame("minion-portrait-unknown")
+            continue
+        if cost in away:
+            continue  # pages overlap
+        left = time_left(game, top, height)
+        if left is None:
+            if cost not in noted:
+                noted.add(cost)
+                event("Minion mission not read", reason="time left not readable", minion=MINION_NAMES[cost])
+                game.save_frame("minion-time-unreadable")
+            continue
+        away[cost] = left
+        portraits.setdefault(cost, picture)
+
+
 def send_minions(game: Game) -> Visit:
     """Claim the minions back from their missions, then send every minion whose mission the unspent SP
     covers. Claims cost nothing; each send is checked against the header's SP:
@@ -237,12 +284,18 @@ def send_minions(game: Game) -> Visit:
     moves when a minion leaves (the Daily Bonus banner above it changes), so the buttons are found again
     after each send. The list holds two or three whole buttons, so it is read from its top a page at a time
     (five minions on 2026-10-28: a claim cut off by the tab bar was never seen). Last the Daily Bonus, while a
-    minion is away: after the sends, so their new missions are shortened too. A Random Box beside the panel
-    ends the visit before its next step, so the jumper can get the box."""
+    minion is away: after the sends, so their new missions are shortened too. Every away minion's time left is
+    read on the way (read_away), so the window also knows the missions the bot didn't send. A Random Box beside
+    the panel ends the visit before its next step, so the jumper can get the box."""
     sent: list[int] = []
+    portraits: dict[int, np.ndarray] = {}
+    read: dict[int, int] = {}  # the away minions' time left
+    unread: set = set()
     if not open_ascension_tab(game):
+        # Live 2026-12-05 14:29: a Chest Hunt was on screen, and the visit ended without a word.
+        event("Minions tab not shown", reason="ascension panel not open")
         close_panel(game)  # exit
-        return Visit(sent, bonus=False)
+        return Visit(sent, bonus=False, failed=True)
     # After an Ultra Ascension the tab only comes back with the Minions node: its place in the tab bar is empty
     # (3E260A, 50 black box frames of 2026-11-19). Clicking there twice cost 4.5 s a visit and a problem mark.
     if game.pixel_is(332, 676, NO_TAB, quiet=True) and game.pixel_is(310, 692, NO_TAB, quiet=True):
@@ -262,7 +315,7 @@ def send_minions(game: Game) -> Visit:
             event("Minions buttons unknown")
             game.save_frame("minions-buttons-unknown")
         close_panel(game)  # exit
-        return Visit(sent, bonus=False)
+        return Visit(sent, bonus=False, failed=True)
     game.move(*LIST_POINTER)
     if thumb(game)[0]:
         scroll(game, up=True, notches=10)  # to the top: the list scrolls about 4.5 notches
@@ -282,7 +335,7 @@ def send_minions(game: Game) -> Visit:
                     event("Minion not claimed")
                     game.save_frame("minion-claim-no-effect")
                     close_panel(game)  # exit
-                    return Visit(sent, bonus=False)
+                    return Visit(sent, False, False, portraits, read, failed=True)
                 game.sleep(50)
             event("Minion claimed")
             # The "N earned" text floats up over the rows above, never below: a claim lower down can go at once
@@ -299,6 +352,7 @@ def send_minions(game: Game) -> Visit:
             game.save_frame("minions-sp-unreadable")
             break
         away = away or bool(send_buttons(game, AWAY))
+        read_away(game, read, portraits, unread)
         heights = dict(buttons(game))
         costs = [(top, read_mission_cost(game, top)) for top in heights]
         affordable = [(top, cost) for top, cost in costs if cost is not None and cost <= available]
@@ -319,6 +373,7 @@ def send_minions(game: Game) -> Visit:
                 break
             continue
         top, cost = affordable[0]
+        portraits[cost] = portrait(game, top, heights[top])  # before the click: the list moves after a send
         game.click(522, top + heights[top] // 2)  # the button's middle
         deadline = game.now() + 2000
         # It went: the SP dropped by the cost, or ("241 M" doesn't move) the button turned "On a Mission...". A jewel
@@ -328,9 +383,9 @@ def send_minions(game: Game) -> Visit:
                 event("Minion not sent", reason="no effect", cost=cost)
                 game.save_frame("minion-send-no-effect")
                 close_panel(game)  # exit
-                return Visit(sent, bonus=False)
+                return Visit(sent, False, False, portraits, read, failed=True)
             game.sleep(50)
         event("Minion sent", cost=cost)
         sent.append(cost)
     close_panel(game)  # exit
-    return Visit(sent, bonus, box)
+    return Visit(sent, bonus, box, portraits, read)

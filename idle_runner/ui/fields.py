@@ -34,6 +34,10 @@ FIELDS: dict[str, Field] = {
     # Playing
     "jump_interval_ms": Field("Time between jumps", "How often the bot jumps and boosts.", "Playing", "slider",
                               "ms", 0, 300, 10),
+    "jump_in_background": Field(
+        "Keep jumping behind other windows", "Jumps, boosts and shoots while you use another window, like the old "
+        "AutoIt bot. Nothing else happens until you click the game again: no buying, no clicks, the mouse stays "
+        "yours. Home still pauses everything. Windows only.", "Playing", "toggle"),
     "circle_portals": Field("Travel through portals", "Takes the next zone whenever the portal is ready.",
                             "Playing", "toggle"),
     "circle_portals_count": Field("First zone", "Where the trip through the zones starts.", "Playing", "choice",
@@ -48,6 +52,11 @@ FIELDS: dict[str, Field] = {
         "Worms. Also claims quest rewards.", "Shopping", "toggle"),
     "auto_buy_minutes": Field("Buy every", "", "Shopping", "float", "minutes", 0.5, 120, 0.5,
                               depends_on="auto_buy_upgrades"),
+    "equipment_every_visits": Field(
+        "Without an upgrade, buy equipment every", "While no upgrade is affordable the bot saves coins for one and "
+        "buys equipment only on every this many visits. It always buys equipment when it buys an upgrade, and "
+        "on the first visit after a start or an ascension. 1 buys equipment on every visit.", "Shopping", "int",
+        "visits", 1, 100, 1, depends_on="auto_buy_upgrades"),
     "post_ascend_first_buy_seconds": Field(
         "First buy after ascending", "Then the wait doubles until it reaches the interval above. 0 waits the "
         "full interval.", "Shopping", "int", "seconds", 0, 600, 5, depends_on="auto_buy_upgrades"),

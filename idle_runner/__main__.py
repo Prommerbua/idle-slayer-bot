@@ -100,13 +100,15 @@ def run_bot(config_path: Path, stop_on_eof: bool = False) -> int:
     backend = open_backend(settings.window_name)
     game = Game(backend, tolerance=settings.color_tolerance,
                 frames_dir=log_dir / "frames" if settings.save_frames else None)
-    jumper = Repeater(game, ("Up", "Right"), settings.jump_interval_ms, "jumper")
+    jumper = Repeater(game, ("Up", "Right"), settings.jump_interval_ms, "jumper",
+                      background=settings.jump_in_background)
     runner = Runner(game, settings, jumper, state_path(config_path))
     hotkey = watch_home(game.pause)  # Home pauses and resumes from any window (Windows only)
     install_stop_signals()
-    if stop_on_eof:  # the window's "Check game settings now" and "Buy now" arrive as lines
+    if stop_on_eof:  # the window's "Check game settings now", "Buy now" and "Ascend now" arrive as lines
         stop_on_stdin_eof(sys.stdin, commands={"check-settings": runner.settings_request.set,
-                                                "buy-now": runner.buy_request.set})
+                                                "buy-now": runner.buy_request.set,
+                                                "ascend-now": runner.ascend_request.set})
     recorder = None
     if settings.blackbox_fps:
         # It stops when this pipe closes: here, or by the OS if this process is killed outright.

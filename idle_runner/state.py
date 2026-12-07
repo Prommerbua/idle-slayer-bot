@@ -1,5 +1,6 @@
 """What the bot remembers between starts, in `state.json` next to config.toml: the day the game's settings were
-last found right (`settings_ok_date`). Until 2026-11-19 also the tree nodes seen bought (`tree_bought`, now read
+last found right (`settings_ok_date`) and when the minions' missions end (`minion_missions`, cost -> clock
+time). Until 2026-11-19 also the tree nodes seen bought (`tree_bought`, now read
 from the tree itself; old files keep the key, unused). Losing it costs
 only time: a missing or unreadable file is an empty state."""
 import json
@@ -9,6 +10,11 @@ from pathlib import Path
 
 def state_path(config_path: Path) -> Path:
     return config_path.parent / "state.json"
+
+
+def minion_portraits(state: Path | None) -> Path | None:
+    """The folder with the minions' portraits (`<cost>.png`), cut from the game window when the bot sends them."""
+    return None if state is None else state.parent / "minions"
 
 
 def load_state(path: Path | None) -> dict:

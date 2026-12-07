@@ -347,7 +347,8 @@ def test_a_player_standing_among_spinning_orbs_is_nudged(game, fake, event_names
 
 def show_top(fake, name: str) -> None:
     """The top of a recorded BS2 frame (client y 0-119, black box 2026-11-12): "reward-banner" ("Section Completed
-    Flawlessly!", 00:53:24), "orb-counter" (137/140), "countdown" ("3..."), "run-coins" (the normal run's coins)."""
+    Flawlessly!", 00:53:24), "orb-counter" (137/140), "countdown" ("3..."), "run-coins" (the normal run's coins).
+    From 2026-12-05: "short-banner" ("Section Completed!") and "bonus-stage-completed"."""
     fake.frame[0:120] = read_png(FIXTURES / f"top-{name}.png")
 
 
@@ -355,6 +356,8 @@ def show_top(fake, name: str) -> None:
     ("reward-banner", True), ("orb-counter", False), ("countdown", False), ("run-coins", False),
     # 01:12:02: a "Quest Completed!" toast slid in from the right over the banner, then sat on its middle
     ("banner-toast-right", True), ("banner-toast-sliding", True), ("banner-toast-middle", True),
+    # 2026-12-05 12:49:30: "Section Completed!", after a Second Wind; 12:50:24: the stage's end, not a section's
+    ("short-banner", True), ("bonus-stage-completed", False),
 ])
 def test_the_section_reward_banner_on_recorded_frames(game, fake, name: str, shown: bool) -> None:
     show_top(fake, name)
