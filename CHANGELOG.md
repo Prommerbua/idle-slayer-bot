@@ -5,7 +5,7 @@ needs something from you or drops something (a config that no longer loads, a pl
 adds something new (a feature, a setting, a minigame the bot plays differently), and a **patch** version (2.6.1) only
 fixes what was already there. From v2.6.0 on, every version below has a git tag with its name.
 
-## Unreleased
+## v3.1.0 (2026-12-07)
 
 ### New
 - **Keeps jumping behind other windows (Windows).** While you use another window, the bot keeps jumping, boosting and shooting, like the old AutoIt bot: the keys go straight to the game window. Nothing else happens until you click the game again: no buying, no clicks, and the mouse stays yours. Home still pauses everything. Turn it off with **Keep jumping behind other windows** on the Settings page.

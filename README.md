@@ -16,7 +16,7 @@
 
 It only **looks at the game window and presses keys**, the same way you would. It never touches the game's memory, files or saves.
 
-**[⬇️ Download for Windows or Linux](https://santiguti.github.io/idle-slayer-bot/)** (or grab the files from [Releases](../../releases))
+**[⬇️ Download for Windows or Linux](../../releases/latest)**
 
 > [!NOTE]
 > **Idle Runner is now Idle Slayer Bot** (v3.0.0). Coming from Idle Runner 2.x? On Windows, copy `config.toml` and `state.json` from your old `IdleRunner` folder into the new `IdleSlayerBot` folder before the first start. On Linux, run the new `./install.sh`: it moves them for you.
@@ -59,14 +59,14 @@ On Linux you need the **Steam version of Idle Slayer for Linux**. On Windows, se
 Or, with Python 3.12 or newer and [pipx](https://pipx.pypa.io/):
 
 ```bash
-pipx install git+https://github.com/santiguti/idle-slayer-bot
+pipx install git+https://github.com/Prommerbua/idle-slayer-bot
 idle-slayer-bot        # opens the window
 ```
 
 Or from a clone, in a virtual environment:
 
 ```bash
-git clone https://github.com/santiguti/idle-slayer-bot.git
+git clone https://github.com/Prommerbua/idle-slayer-bot.git
 cd idle-slayer-bot
 python3 -m venv .venv
 .venv/bin/pip install -e .
@@ -101,7 +101,7 @@ Download `IdleSlayerBot-…-windows-x64.zip` from [Releases](../../releases), un
 Or run it from source in PowerShell (Python 3.12 or newer):
 
 ```powershell
-git clone https://github.com/santiguti/idle-slayer-bot.git
+git clone https://github.com/Prommerbua/idle-slayer-bot.git
 cd idle-slayer-bot
 py -m venv .venv
 .venv\Scripts\pip install -e .
