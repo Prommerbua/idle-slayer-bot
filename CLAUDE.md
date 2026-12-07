@@ -30,7 +30,7 @@ uv run pytest                        # tests
 
 ### Issue tracker
 
-GitHub Issues on `Prommerbua/idle-slayer-bot` (never upstream). See `docs/agents/issue-tracker.md`.
+GitHub Issues on `Prommerbua/loop-blade` (never upstream). See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

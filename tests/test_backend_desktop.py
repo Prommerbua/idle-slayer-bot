@@ -11,7 +11,7 @@ import pytest
 from idle_runner.game import open_backend
 
 pytestmark = pytest.mark.desktop
-TITLE = "Idle Slayer Bot backend test"  # never the game's title: no input can reach the game
+TITLE = "Loop Blade backend test"  # never the game's title: no input can reach the game
 
 
 @pytest.fixture

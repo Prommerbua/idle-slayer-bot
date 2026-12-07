@@ -9,7 +9,6 @@ from PySide6.QtWidgets import QCheckBox, QComboBox, QHBoxLayout, QPushButton, QV
 from idle_runner.control import BotControl, Status
 from idle_runner.ui.activity import FILTERS
 from idle_runner.ui.feed import Feed
-from idle_runner.ui.i18n import t
 from idle_runner.ui.qt.feed_view import FeedView
 from idle_runner.ui.qt.page import Page
 
@@ -31,15 +30,15 @@ class ActivityPage(Page):
         self.drawn = -1  # feed.added when last drawn
         self.filter = QComboBox()
         for name in FILTERS:
-            self.filter.addItem(t(name), name)
+            self.filter.addItem(name, name)
         self.filter.currentIndexChanged.connect(self.render)
-        self.raw = QCheckBox(t("Bot output"))
+        self.raw = QCheckBox("Bot output")
         self.raw.toggled.connect(self.render)
         self.view = FeedView()
-        # Below the feed: the filters fill the top row (longer in Spanish).
-        self.stats_button = QPushButton(t("Statistics"))
+        # Below the feed: the filters fill the top row.
+        self.stats_button = QPushButton("Statistics")
         self.stats_button.clicked.connect(self.show_statistics)
-        self.logs_button = QPushButton(t("Open logs folder"))
+        self.logs_button = QPushButton("Open logs folder")
         self.logs_button.clicked.connect(lambda: open_folder(self.control.log_dir))
         bar = QHBoxLayout()
         bar.addWidget(self.filter)
@@ -65,7 +64,7 @@ class ActivityPage(Page):
         raw = self.raw.isChecked()
         lines = [line for line in self.feed.lines
                  if (line[1] == "raw") == raw and (raw or kinds is None or line[1] in kinds)][-SHOWN:]
-        self.view.show_lines(lines, t("Nothing yet. Press Start on the Dashboard."), follow=True)
+        self.view.show_lines(lines, "Nothing yet. Press Start on the Dashboard.", follow=True)
 
     def show_statistics(self) -> None:
         """The bot's statistics (`stats`, from the events file), shown with the bot's output."""

@@ -1,23 +1,23 @@
-Idle Slayer Bot - an Idle Slayer bot for Windows and Linux
-https://github.com/Prommerbua/idle-slayer-bot
+Loop Blade - an Idle Slayer bot for Windows and Linux
+https://github.com/Prommerbua/loop-blade
 
 HOW TO START
 1. Unzip this folder anywhere (a normal folder like Downloads is fine; don't run it from inside the zip).
 2. Start Idle Slayer in a 1280x720 window and keep it in front.
-3. Double-click IdleSlayerBot.exe, check the settings, and press Start.
+3. Double-click LoopBlade.exe, check the settings, and press Start.
 
 Your settings (config.toml) and the logs are saved in this same folder.
 config.example.toml explains every setting.
 
 UPDATING FROM IDLE RUNNER (2.x)
-Idle Runner is now called Idle Slayer Bot. Before the first start, copy config.toml and state.json from your old
+Idle Runner is now called Loop Blade. Before the first start, copy config.toml and state.json from your old
 IdleRunner folder into this one; then you can delete the old folder.
 
 WINDOWS SAYS "Windows protected your PC" OR AN ANTIVIRUS COMPLAINS
 The exe is not code-signed (a certificate costs money), and any program that sends mouse and keyboard
 input can look suspicious to antivirus software. In SmartScreen choose "More info" > "Run anyway".
 To check the download, compare the SHA-256 of the zip with the .sha256 file next to it on the release page
-(PowerShell: Get-FileHash IdleSlayerBot-*.zip). The source code is on GitHub; you can also run it from source.
+(PowerShell: Get-FileHash LoopBlade-*.zip). The source code is on GitHub; you can also run it from source.
 
 The bot only looks at the pixels of the game window and sends keys and mouse clicks. It never reads or
 changes the game's memory, files or network traffic, and it never spends jewels.

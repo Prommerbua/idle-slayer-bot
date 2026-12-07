@@ -23,7 +23,6 @@ from PySide6.QtCore import QRect, Qt, QTimer
 from PySide6.QtGui import QColor, QFont, QGuiApplication, QPainter, QPaintEvent
 from PySide6.QtWidgets import QWidget
 
-from idle_runner.ui.i18n import t
 
 WDA_EXCLUDEFROMCAPTURE = 0x11
 VK_END = 0x23
@@ -70,7 +69,7 @@ class Cover(QWidget):
                          | Qt.WindowType.WindowDoesNotAcceptFocus)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
-        self.setWindowTitle(t("Black screen"))
+        self.setWindowTitle("Black screen")
         self.setGeometry(geometry)
         self.hint = True
 
@@ -83,7 +82,7 @@ class Cover(QWidget):
             p.setFont(font)
             p.setPen(QColor("#7F849C"))
             p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter,
-                       t("The game and the bot keep running.\nPress End or Esc to turn the screens back on."))
+                       "The game and the bot keep running.\nPress End or Esc to turn the screens back on.")
         p.end()
 
 

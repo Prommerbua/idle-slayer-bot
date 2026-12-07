@@ -37,7 +37,6 @@ class Settings:
     # Experiment (#13, porting plan section 6): the jumper keeps going during auto upgrade and the ascension
     # bonus check, as in the AutoIt bot, and pauses only to ascend.
     keep_jumping_in_menus: bool = False
-    language: str = "auto"  # the window's: "auto" (the system's), "en" or "es"
     # [tree]
     tree_order: tuple[str, ...] = RECOMMENDED_ORDER
     # [minigames]
@@ -70,7 +69,7 @@ SECTIONS: dict[str, tuple[str, ...]] = {
     "general": ("jump_interval_ms", "jump_in_background", "circle_portals", "circle_portals_count", "disable_rage_without_soul_bonus",
                 "auto_buy_upgrades", "auto_buy_minutes", "equipment_every_visits", "auto_ascend", "auto_ascend_minutes",
                 "auto_ascend_percent", "post_ascend_first_buy_seconds", "ascend_bonus_sample_minutes",
-                "auto_buy_tree", "keep_jumping_in_menus", "language"),
+                "auto_buy_tree", "keep_jumping_in_menus"),
     "tree": ("tree_order",),
     "minigames": ("skip_bonus_stage", "no_lockpicking", "no_reinforced_crystal_saver", "perfect_chest_hunt",
                   "extra_hold_ms"),
@@ -82,7 +81,7 @@ SECTIONS: dict[str, tuple[str, ...]] = {
 
 # Settings that no longer exist; config files written before then still carry them. The frame offset (until
 # 2026-10-28) is the same on every PC, (8, 31) in `Game`, and any other value silently broke pixel checks.
-RETIRED = {"offset_x", "offset_y"}
+RETIRED = {"offset_x", "offset_y", "language"}  # language: the Spanish window, removed in v4.0.0
 
 
 def load_settings(path: Path) -> Settings:
@@ -148,8 +147,6 @@ def check_ranges(path: Path, s: Settings) -> None:
         problems.append("post_ascend_first_buy_seconds must be >= 0")
     if not 0 <= s.color_tolerance <= 255:
         problems.append("color_tolerance must be 0-255")
-    if s.language not in ("auto", "en", "es"):
-        problems.append("language must be auto, en or es")
     if s.log_level not in ("DEBUG", "INFO", "WARNING"):
         problems.append("log_level must be DEBUG, INFO or WARNING")
     if not 0 <= s.blackbox_fps <= 30:
@@ -165,8 +162,8 @@ def check_ranges(path: Path, s: Settings) -> None:
 
 
 def dump_settings(s: Settings) -> str:
-    """`s` as TOML, one [section] per group (what the Idle Slayer Bot window saves)."""
-    lines = ["# Saved by the Idle Slayer Bot window; config.example.toml explains every setting."]
+    """`s` as TOML, one [section] per group (what the Loop Blade window saves)."""
+    lines = ["# Saved by the Loop Blade window; config.example.toml explains every setting."]
     for section, keys in SECTIONS.items():
         lines += ["", f"[{section}]"]
         for key in keys:

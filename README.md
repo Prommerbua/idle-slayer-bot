@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.png" alt="Idle Slayer Bot: plays Idle Slayer for you, by reading the screen. Windows and Linux." width="100%">
+  <img src="docs/images/banner.png" alt="Loop Blade: plays Idle Slayer for you, by reading the screen. Windows and Linux." width="100%">
 </p>
 
 <p align="center">
@@ -8,9 +8,7 @@
   <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-3776ab">
 </p>
 
-<p align="center"><b>English</b> | <a href="README.es.md">Español</a></p>
-
-# Idle Slayer Bot
+# Loop Blade
 
 **An Idle Slayer bot for Windows and Linux.** It plays [Idle Slayer](https://store.steampowered.com/app/1353300/Idle_Slayer/) for you. It jumps, collects boxes, buys upgrades, plays the minigames, ascends when it's worth it and spends your Slayer Points on the Ascension Tree.
 
@@ -19,10 +17,10 @@ It only **looks at the game window and presses keys**, the same way you would. I
 **[⬇️ Download for Windows or Linux](../../releases/latest)**
 
 > [!NOTE]
-> **Idle Runner is now Idle Slayer Bot** (v3.0.0). Coming from Idle Runner 2.x? On Windows, copy `config.toml` and `state.json` from your old `IdleRunner` folder into the new `IdleSlayerBot` folder before the first start. On Linux, run the new `./install.sh`: it moves them for you.
+> **Idle Slayer Bot is now Loop Blade** (v4.0.0). Coming from Idle Slayer Bot (or Idle Runner)? On Windows, copy `config.toml` and `state.json` from your old `IdleSlayerBot` (or `IdleRunner`) folder into the new `LoopBlade` folder before the first start. On Linux, run the new `./install.sh`: it moves them for you.
 
 <p align="center">
-  <img src="docs/images/ui-dashboard.png" alt="The Idle Slayer Bot window: the bot is running, with this run's purchases, ascensions and latest events" width="80%">
+  <img src="docs/images/ui-dashboard.png" alt="The Loop Blade window: the bot is running, with this run's purchases, ascensions and latest events" width="80%">
 </p>
 
 <p align="center">
@@ -54,19 +52,19 @@ It only **looks at the game window and presses keys**, the same way you would. I
 
 On Linux you need the **Steam version of Idle Slayer for Linux**. On Windows, see *Windows* below.
 
-**1. Install it.** The easiest way: download `IdleSlayerBot-…-linux-x64.tar.gz` from [Releases](../../releases), extract it and run `./install.sh` inside the `IdleSlayerBot` folder. That adds *Idle Slayer Bot* to your application menu (no Python needed; Ubuntu 22.04 / Fedora 36 or newer).
+**1. Install it.** The easiest way: download `LoopBlade-…-linux-x64.tar.gz` from [Releases](../../releases), extract it and run `./install.sh` inside the `LoopBlade` folder. That adds *Loop Blade* to your application menu (no Python needed; Ubuntu 22.04 / Fedora 36 or newer).
 
 Or, with Python 3.12 or newer and [pipx](https://pipx.pypa.io/):
 
 ```bash
-pipx install git+https://github.com/Prommerbua/idle-slayer-bot
+pipx install git+https://github.com/Prommerbua/loop-blade
 idle-slayer-bot        # opens the window
 ```
 
 Or from a clone, in a virtual environment:
 
 ```bash
-git clone https://github.com/Prommerbua/idle-slayer-bot.git
+git clone https://github.com/Prommerbua/loop-blade.git
 cd idle-slayer-bot
 python3 -m venv .venv
 .venv/bin/pip install -e .
@@ -91,17 +89,15 @@ Press **Start**, then click on the game. The bot only plays while the game windo
 - **Activity:** everything the bot did, filtered by purchases, ascensions, minigames or problems.
 - **Help:** the game setup above, what the bot never does, and links.
 
-The window is in English or Spanish, following your system's language; change it in *Settings → Window → Language*.
-
 <details>
 <summary>Windows</summary>
 
-Download `IdleSlayerBot-…-windows-x64.zip` from [Releases](../../releases), unzip it anywhere and double-click `IdleSlayerBot.exe`. The exe isn't code-signed, so SmartScreen may say "Windows protected your PC": choose **More info → Run anyway**.
+Download `LoopBlade-…-windows-x64.zip` from [Releases](../../releases), unzip it anywhere and double-click `LoopBlade.exe`. The exe isn't code-signed, so SmartScreen may say "Windows protected your PC": choose **More info → Run anyway**.
 
 Or run it from source in PowerShell (Python 3.12 or newer):
 
 ```powershell
-git clone https://github.com/Prommerbua/idle-slayer-bot.git
+git clone https://github.com/Prommerbua/loop-blade.git
 cd idle-slayer-bot
 py -m venv .venv
 .venv\Scripts\pip install -e .
@@ -240,11 +236,12 @@ Coordinates in the code are in the original AutoIt script's frame (window includ
 
 ## 💛 Support
 
-Idle Slayer Bot is free and always will be. If it saves you some clicks and you'd like to say thanks, you can [buy me a coffee](https://buymeacoffee.com/prommerbua). Bug reports and ideas in [Issues](../../issues) help just as much.
+Loop Blade is free and always will be. If it saves you some clicks and you'd like to say thanks, you can [buy me a coffee](https://buymeacoffee.com/prommerbua). Bug reports and ideas in [Issues](../../issues) help just as much.
 
 ## 🙏 Credits
 
-- This project started as a Linux port of [Devil4ngle](https://github.com/Devil4ngle)'s [Idle Runner](https://github.com/Devil4ngle/Idle_Slayer_Script), a Windows AutoIt script, and kept its name until v3.0.0. Its detection logic, coordinates and timings are still the base of the bot.
+- Loop Blade is a fork of [santiguti](https://github.com/santiguti)'s [idle-slayer-bot](https://github.com/santiguti/idle-slayer-bot), with improvements from my earlier AutoIt bot, and was called Idle Slayer Bot until v4.0.0.
+- That project started as a Linux port of [Devil4ngle](https://github.com/Devil4ngle)'s [Idle Runner](https://github.com/Devil4ngle/Idle_Slayer_Script), a Windows AutoIt script, and kept its name until v3.0.0. Its detection logic, coordinates and timings are still the base of the bot.
 - **Idle Slayer** is made by Pablo Leban. This project isn't affiliated with or endorsed by the game or its developer. Use it at your own risk.
 
 Released under the [MIT license](LICENSE).

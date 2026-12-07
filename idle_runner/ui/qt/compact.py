@@ -10,7 +10,6 @@ from PySide6.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QLabel, QProgre
 from idle_runner import NAME
 from idle_runner.control import Status
 from idle_runner.ui.feed import Feed
-from idle_runner.ui.i18n import t
 from idle_runner.ui.qt.dashboard import PROGRESS_STEPS, game_light, restyle, stat_texts
 from idle_runner.ui.qt.feed_view import FeedView
 from idle_runner.ui.qt.icons import icon
@@ -33,17 +32,17 @@ class CompactWindow(QWidget):
         self.resize(360, 560)
         self.setMinimumSize(320, 440)
 
-        self.state_label = QLabel(t("Stopped"))
+        self.state_label = QLabel("Stopped")
         self.state_label.setObjectName("heading")
         self.game_light = QLabel("●")
         self.game_label = QLabel()
         self.game_label.setObjectName("muted")
         self.pin_button = QToolButton()
         self.pin_button.setCheckable(True)
-        self.pin_button.setToolTip(t("Keep on top"))
-        self.pin_button.setAccessibleName(t("Keep on top"))
+        self.pin_button.setToolTip("Keep on top")
+        self.pin_button.setAccessibleName("Keep on top")
         self.pin_button.toggled.connect(self.keep_on_top)
-        self.start_button = QPushButton(t("Start"))
+        self.start_button = QPushButton("Start")
         self.start_button.setObjectName("start")
         self.start_button.clicked.connect(start_or_stop)
         head = QHBoxLayout()
@@ -80,7 +79,7 @@ class CompactWindow(QWidget):
             tile.setObjectName("tile")
             value = QLabel("–")
             value.setObjectName("stat")
-            label = QLabel(t(name))
+            label = QLabel(name)
             label.setObjectName("muted")
             tile_layout = QVBoxLayout(tile)
             tile_layout.setContentsMargins(12, 6, 12, 6)
@@ -95,10 +94,10 @@ class CompactWindow(QWidget):
         feed_card.setObjectName("card")
         QVBoxLayout(feed_card).addWidget(self.latest)
 
-        self.full_button = QPushButton(t("Full window"))
+        self.full_button = QPushButton("Full window")
         self.full_button.setObjectName("link")
         self.full_button.clicked.connect(self.close)
-        hint = QLabel(t("Home pauses"))
+        hint = QLabel("Home pauses")
         hint.setObjectName("muted")
         foot = QHBoxLayout()
         foot.addWidget(self.full_button)
@@ -126,7 +125,7 @@ class CompactWindow(QWidget):
         self.state_label.setToolTip(detail)
         running = self.start_button.objectName() == "stop"
         if status.running != running:
-            self.start_button.setText(t("Stop") if status.running else t("Start"))
+            self.start_button.setText("Stop" if status.running else "Start")
             restyle(self.start_button, "stop" if status.running else "start")
             self.retheme_buttons()
         self.game_level, text = game_text(status.game)
@@ -140,7 +139,7 @@ class CompactWindow(QWidget):
             restyle(self.tiles["Problems"], alert=problems)
             restyle(self.stat_values["Problems"], alert=problems)
         estimate = status.run.estimate
-        self.estimate_label.setText(estimate_text(estimate) or t("Ascension: no reading yet"))
+        self.estimate_label.setText(estimate_text(estimate) or "Ascension: no reading yet")
         self.progress.setVisible(bool(estimate and estimate.target))
         if estimate and estimate.target:
             self.progress.setValue(round(min(estimate.percent / estimate.target, 1) * PROGRESS_STEPS))
@@ -150,7 +149,7 @@ class CompactWindow(QWidget):
     def draw_feed(self) -> None:
         self.drawn = self.feed.added
         lines = [line for line in self.feed.lines if line[1] != "raw"][-LATEST:]
-        self.latest.show_lines(lines, t("Nothing yet."), follow=True)
+        self.latest.show_lines(lines, "Nothing yet.", follow=True)
 
     def retheme_buttons(self) -> None:
         p = palette()

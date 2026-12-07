@@ -136,15 +136,3 @@ def test_a_config_changed_outside_is_kept_if_the_user_says_so(window) -> None:
 
     assert len(asked) == 1 and main.control.config_path.read_text(encoding="utf-8") == outside
     assert rows(main.tree.order_view) == ["Pink Ore", "Portals", "Green Ore"]  # still what the user made
-
-
-def test_the_page_uses_the_game_s_spanish_node_names(window) -> None:
-    from idle_runner.ui.i18n import set_language
-    set_language("es")
-    try:
-        page = window('[tree]\ntree_order = ["Village Key", "Portals"]\n').tree
-        assert row(page.order_view, "Village Key")[1] == "Llave de la Aldea"
-        page.search.setText("aldea")
-        assert rows(page.order_view) == ["Village Key"]
-    finally:
-        set_language("en")

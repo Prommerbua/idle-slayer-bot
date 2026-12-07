@@ -14,7 +14,6 @@ from PySide6.QtWidgets import (QButtonGroup, QHBoxLayout, QLabel, QMainWindow, Q
 from idle_runner import DONATE_URL, NAME, REPO, __version__
 from idle_runner.control import BotControl
 from idle_runner.ui.feed import Feed
-from idle_runner.ui.i18n import t
 from idle_runner.ui.qt.activity_page import ActivityPage
 from idle_runner.ui.qt.blackout import Blackout
 from idle_runner.ui.qt.compact import CompactWindow
@@ -108,16 +107,16 @@ class MainWindow(QMainWindow):
         logo.setToolTip(NAME)
         self.rail_layout.addWidget(logo)
         self.rail_layout.addSpacing(8)
-        self.compact_button = self.rail_button(t("Compact mode"), self.show_compact)
+        self.compact_button = self.rail_button("Compact mode", self.show_compact)
         self.blackout_button: QToolButton | None = None
         if sys.platform == "win32":  # it needs Windows to leave a window out of screen captures
-            self.blackout_button = self.rail_button(t("Black screen (End or Esc turns it off)"), self.show_blackout)
+            self.blackout_button = self.rail_button("Black screen (End or Esc turns it off)", self.show_blackout)
         self.update_button = self.rail_button("", lambda: webbrowser.open(f"https://github.com/{REPO}/releases"))
         self.update_button.hide()
         self.support_button: QToolButton | None = None
         if DONATE_URL:
-            self.support_button = self.rail_button(t("Buy me a coffee"), lambda: webbrowser.open(DONATE_URL))
-        self.version_label = QLabel(t("Version {version}", version=__version__))
+            self.support_button = self.rail_button("Buy me a coffee", lambda: webbrowser.open(DONATE_URL))
+        self.version_label = QLabel("Version {version}".format(version=__version__))
         self.version_label.setObjectName("version")
         self.version_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.version_label.setWordWrap(True)
@@ -152,9 +151,9 @@ class MainWindow(QMainWindow):
         button = QToolButton()
         button.setObjectName("nav")
         button.setCheckable(True)
-        button.setText(t(name))
-        button.setToolTip(t(name))
-        button.setAccessibleName(t(name))
+        button.setText(name)
+        button.setToolTip(name)
+        button.setAccessibleName(name)
         button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
         button.setFixedSize(44, 44)
         button.setIconSize(QSize(22, 22))
@@ -167,7 +166,7 @@ class MainWindow(QMainWindow):
             holder = QWidget()
             box = QVBoxLayout(holder)
             box.setContentsMargins(20, 18, 20, 0)
-            title = QLabel(t(name))
+            title = QLabel(name)
             title.setObjectName("title")
             box.addWidget(title)
             if page.layout() is not None:
@@ -220,7 +219,7 @@ class MainWindow(QMainWindow):
     def show_blackout(self) -> None:
         """Every screen black, the game and the bot running underneath; End or Escape brings them back."""
         if not self.blackout.show():
-            QMessageBox.warning(self, NAME, t("Black screen needs Windows 10 version 2004 or later."))
+            QMessageBox.warning(self, NAME, "Black screen needs Windows 10 version 2004 or later.")
 
     def leave_compact(self) -> None:
         self.show()
@@ -232,7 +231,7 @@ class MainWindow(QMainWindow):
         """What the bot did since the last poll: into the feed, then every page refreshes."""
         self.feed.take(self.control.poll())
         if self.update_tag and self.update_button.isHidden():
-            text = t("Version {version} is available", version=self.update_tag.lstrip("v"))
+            text = "Version {version} is available".format(version=self.update_tag.lstrip("v"))
             self.update_button.setText(text)
             self.update_button.setToolTip(text)
             self.update_button.setAccessibleName(text)
@@ -261,7 +260,7 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 (Qt's name)
         if self.control.status().running:
-            if not self.confirm(t("Stop the bot and quit?")):
+            if not self.confirm("Stop the bot and quit?"):
                 event.ignore()
                 return
             self.control.stop_and_wait()

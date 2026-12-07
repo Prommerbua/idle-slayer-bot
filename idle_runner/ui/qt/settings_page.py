@@ -10,7 +10,6 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFrame, QHB
 
 from idle_runner.control import BotControl, Settings
 from idle_runner.ui.fields import CARDS, FIELDS, Field, friendly
-from idle_runner.ui.i18n import t
 from idle_runner.ui.qt.page import Page
 from idle_runner.ui.theme import palette
 
@@ -63,18 +62,18 @@ class SettingsPage(Page):
         self.save_timer.timeout.connect(self.save)
 
         # --- left: title, search, the index of cards, the game settings check ---
-        title = QLabel(t("Settings"))
+        title = QLabel("Settings")
         title.setObjectName("title")
         self.search = QLineEdit()
-        self.search.setPlaceholderText(t("Search settings"))
+        self.search.setPlaceholderText("Search settings")
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self.filter_rows)
         self.toc = QListWidget()
         self.toc.setObjectName("toc")
-        self.toc.addItems([t(card) for card in CARDS])
+        self.toc.addItems([card for card in CARDS])
         self.toc.itemClicked.connect(lambda item: self.show_card(CARDS[self.toc.row(item)]))
-        self.check_button = QPushButton(t("Check game settings now"))
-        self.check_button.setToolTip(t("The bot checks Idle Slayer's own settings at the first Start of each day."))
+        self.check_button = QPushButton("Check game settings now")
+        self.check_button.setToolTip("The bot checks Idle Slayer's own settings at the first Start of each day.")
         self.check_button.clicked.connect(self.check_game_settings)
         side = QVBoxLayout()
         side.setSpacing(8)
@@ -89,7 +88,7 @@ class SettingsPage(Page):
         # --- right: messages, then the cards ---
         self.message = QLabel()
         self.message.setWordWrap(True)
-        self.no_match = QLabel(t("No setting matches."))
+        self.no_match = QLabel("No setting matches.")
         self.no_match.setObjectName("muted")
         self.no_match.hide()
         cards = QWidget()
@@ -104,7 +103,7 @@ class SettingsPage(Page):
             rows = QVBoxLayout(frame)
             rows.setContentsMargins(18, 12, 18, 8)
             rows.setSpacing(0)
-            heading = QLabel(t(card))
+            heading = QLabel(card)
             heading.setObjectName("heading")
             rows.addWidget(heading)
             for key, field in FIELDS.items():
@@ -129,8 +128,7 @@ class SettingsPage(Page):
         self.toc.setCurrentRow(0)
         self.load_error = ""
         if control.load_error:
-            self.load_error = t("{problem}. These are the defaults; changing a setting saves them over {file}.",
-                                problem=friendly(control.load_error), file=control.config_path.name)
+            self.load_error = "{problem}. These are the defaults; changing a setting saves them over {file}.".format(problem=friendly(control.load_error), file=control.config_path.name)
         self.show_message(self.load_error, "error")
         self.update_dependents()
 
@@ -144,7 +142,7 @@ class SettingsPage(Page):
         layout.setSpacing(14)
         words = QVBoxLayout()
         words.setSpacing(2)
-        label = QLabel(t(field.label))
+        label = QLabel(field.label)
         font = label.font()
         font.setBold(True)
         label.setFont(font)
@@ -152,7 +150,7 @@ class SettingsPage(Page):
         words.addWidget(label)
         for text, name in ((field.help, "muted"), (field.warning, "warning")):
             if text:
-                note = QLabel(t(text))
+                note = QLabel(text)
                 note.setObjectName(name)
                 note.setWordWrap(True)
                 words.addWidget(note)
@@ -170,14 +168,14 @@ class SettingsPage(Page):
         else:
             layout.addWidget(widget, 0, Qt.AlignmentFlag.AlignVCenter)
         if field.unit:
-            unit = QLabel(t(field.unit))
+            unit = QLabel(field.unit)
             unit.setObjectName("muted")
             unit.setMinimumWidth(52)
             layout.addWidget(unit, 0, Qt.AlignmentFlag.AlignVCenter)
         elif field.kind not in ("toggle", "text", "choice"):
             layout.addSpacing(52 + 14)
         self.rows[key] = box
-        self.search_texts[key] = " ".join(t(text) for text in (field.label, field.help, field.warning) if text).lower()
+        self.search_texts[key] = " ".join(text for text in (field.label, field.help, field.warning) if text).lower()
         return box
 
     def input(self, field: Field, value: object) -> QWidget:
@@ -187,7 +185,7 @@ class SettingsPage(Page):
         if field.kind == "toggle":
             switch = Switch()
             switch.setChecked(bool(value))
-            switch.setAccessibleName(t(field.label))
+            switch.setAccessibleName(field.label)
             switch.toggled.connect(self.changed)
             return switch
         if field.kind == "slider":
@@ -201,7 +199,7 @@ class SettingsPage(Page):
             return slider
         if field.kind == "choice":
             combo = QComboBox()
-            combo.addItems([t(choice) for choice in field.choices])
+            combo.addItems([choice for choice in field.choices])
             combo.setCurrentIndex(value - 1 if isinstance(value, int) else (field.values or field.choices).index(value))
             combo.setMinimumWidth(170)
             combo.currentIndexChanged.connect(self.changed)
@@ -293,8 +291,8 @@ class SettingsPage(Page):
     def save(self) -> bool:
         """Write config.toml if the page is valid and differs from the file. False if it wasn't saved."""
         self.save_timer.stop()
-        question = t("{file} changed outside this window. Replace those changes with the settings shown here?\n\n"
-                     "(No: close the window and open it again to see them.)", file=self.control.config_path.name)
+        question = ("{file} changed outside this window. Replace those changes with the settings shown here?\n\n"
+                     "(No: close the window and open it again to see them.)").format(file=self.control.config_path.name)
         try:
             result = self.control.save_settings(self.read(), lambda: self.confirm(question))
         except ValueError as exc:
@@ -320,9 +318,9 @@ class SettingsPage(Page):
     def check_game_settings(self) -> None:
         """The game's settings are checked once a day: check them again, now or at the next Start."""
         if self.control.check_game_settings() == "now":
-            self.show_message(t("The bot checks the game's settings in a few seconds, while the game is in front."))
+            self.show_message("The bot checks the game's settings in a few seconds, while the game is in front.")
         else:
-            self.show_message(t("The bot checks the game's settings at the next Start."))
+            self.show_message("The bot checks the game's settings at the next Start.")
 
     def show_message(self, text: str, kind: str = "") -> None:
         """`kind`: "error" for a problem, "" for news."""

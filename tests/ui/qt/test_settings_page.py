@@ -1,23 +1,13 @@
 """The PySide6 Settings page, driven through its widgets as a user would (headless: see conftest.py)."""
 import os
 
-import pytest
-
 from idle_runner.config import load_settings
 from idle_runner.ui.fields import FIELDS
-from idle_runner.ui.i18n import set_language, t
-
-
-@pytest.fixture
-def spanish():
-    set_language("es")
-    yield
-    set_language("en")
 
 
 def test_the_page_shows_every_setting_as_saved(window) -> None:
     main = window('[general]\njump_interval_ms = 120\ncircle_portals = true\ncircle_portals_count = 3\n'
-                  'auto_buy_minutes = 2.5\nlanguage = "es"\n[debug]\nlog_level = "DEBUG"\n'
+                  'auto_buy_minutes = 2.5\n[debug]\nlog_level = "DEBUG"\n'
                   '[game]\nwindow_name = "Idle Slayer 2"\n')
     page = main.settings_page
 
@@ -26,7 +16,6 @@ def test_the_page_shows_every_setting_as_saved(window) -> None:
     assert page.inputs["circle_portals"].isChecked()
     assert page.inputs["circle_portals_count"].currentText() == "Jungle"
     assert page.inputs["auto_buy_minutes"].value() == 2.5
-    assert page.inputs["language"].currentText() == "Español"
     assert page.inputs["log_level"].currentText() == "DEBUG"
     assert page.inputs["window_name"].text() == "Idle Slayer 2"
     assert page.inputs["color_tolerance"].value() == 0
@@ -40,7 +29,6 @@ def test_edits_are_saved_to_the_config_the_bot_reads(window, tmp_path, qtbot) ->
     page.inputs["circle_portals"].setChecked(True)
     page.inputs["circle_portals_count"].setCurrentText("Castle")
     page.inputs["auto_buy_minutes"].setValue(7.5)
-    page.inputs["language"].setCurrentText("English")
     page.inputs["window_name"].setText("  Idle Slayer 2 ")
     assert page.pending
 
@@ -48,7 +36,7 @@ def test_edits_are_saved_to_the_config_the_bot_reads(window, tmp_path, qtbot) ->
 
     saved = load_settings(tmp_path / "config.toml")
     assert (saved.jump_interval_ms, saved.circle_portals, saved.circle_portals_count, saved.auto_buy_minutes,
-            saved.language, saved.window_name) == (200, True, 9, 7.5, "en", "Idle Slayer 2")
+            saved.window_name) == (200, True, 9, 7.5, "Idle Slayer 2")
     assert main.control.settings == saved
 
 
@@ -116,15 +104,6 @@ def test_closing_the_window_saves_a_pending_change(window, tmp_path) -> None:
     main.close()
 
     assert load_settings(tmp_path / "config.toml").skip_bonus_stage
-
-
-def test_the_page_speaks_spanish_when_the_window_does(window, spanish) -> None:
-    main = window()
-    page = main.settings_page
-
-    assert main.nav_buttons["Settings"].toolTip() == "Configuración"
-    assert page.inputs["language"].itemText(0) == t("System language") != "System language"
-    assert page.headings["Window"].text() == t("Window") != "Window"
 
 
 def test_search_shows_only_the_matching_settings(window) -> None:

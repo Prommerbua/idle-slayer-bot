@@ -1,10 +1,8 @@
 """How each setting appears on the Settings page: label, help, panel, widget and limits (Settings has the
-values and config.check_ranges the rules; tests keep these limits in line with it). The texts are English; the
-page shows them through i18n.t."""
+values and config.check_ranges the rules; tests keep these limits in line with it)."""
 import re
 from dataclasses import dataclass
 
-from idle_runner.ui.i18n import t
 
 
 @dataclass(frozen=True)
@@ -23,14 +21,12 @@ class Field:
     warning: str = ""
 
 
-CARDS = ("Window", "Playing", "Shopping", "Ascension", "Ascension Tree", "Minions", "Minigames", "Crafting",
+CARDS = ("Playing", "Shopping", "Ascension", "Ascension Tree", "Minions", "Minigames", "Crafting",
          "Advanced")
 ZONES = ("Hills", "Hot Desert", "Jungle", "Frozen Fields", "Funky", "Modern City", "Factory", "Valley", "Castle")
 
 FIELDS: dict[str, Field] = {
     # Window
-    "language": Field("Language", "The window's language. It changes the next time you open Idle Slayer Bot.", "Window",
-                      "choice", choices=("System language", "English", "Español"), values=("auto", "en", "es")),
     # Playing
     "jump_interval_ms": Field("Time between jumps", "How often the bot jumps and boosts.", "Playing", "slider",
                               "ms", 0, 300, 10),
@@ -128,8 +124,6 @@ FIELDS: dict[str, Field] = {
 
 
 def friendly(problem: str) -> str:
-    """A config.check_ranges message in the window's language, with labels instead of setting names and without
-    the file name."""
+    """A config.check_ranges message with labels instead of setting names and without the file name."""
     problem = problem.split(": ", 1)[-1]  # every message starts with the config file's path
-    problem = "; ".join(t(part) for part in problem.split("; "))
-    return re.sub(r"\b(" + "|".join(FIELDS) + r")\b", lambda m: f"“{t(FIELDS[m[1]].label)}”", problem)
+    return re.sub(r"\b(" + "|".join(FIELDS) + r")\b", lambda m: f"“{FIELDS[m[1]].label}”", problem)
