@@ -161,7 +161,7 @@ def prepare_frozen_process() -> None:
 
 def main(argv: list[str] | None = None) -> int:
     prepare_frozen_process()
-    parser = argparse.ArgumentParser(prog="idle-slayer-bot")
+    parser = argparse.ArgumentParser(prog="loop-blade")
     parser.add_argument("--version", action="version", version=f"{NAME} {__version__}")
     sub = parser.add_subparsers(dest="command")
 

@@ -15,10 +15,10 @@ def test_self_command_from_source() -> None:
 
 def test_self_command_frozen(monkeypatch) -> None:
     monkeypatch.setattr(sys, "frozen", True, raising=False)
-    monkeypatch.setattr(sys, "executable", r"C:\Juegos\Idle Slayer Bot é\IdleSlayerBot.exe")
+    monkeypatch.setattr(sys, "executable", r"C:\Juegos\Loop Blade é\LoopBlade.exe")
 
     assert self_command("run", "--config", "config.toml") == [
-        r"C:\Juegos\Idle Slayer Bot é\IdleSlayerBot.exe", "run", "--config", "config.toml"]
+        r"C:\Juegos\Loop Blade é\LoopBlade.exe", "run", "--config", "config.toml"]
 
 
 def test_stdin_eof_stops() -> None:
@@ -44,7 +44,7 @@ def test_second_instance_is_refused_by_port() -> None:
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows mutex")
 def test_second_instance_is_refused_by_mutex() -> None:
-    name = rf"Local\IdleSlayerBotTest-{uuid.uuid4()}"
+    name = rf"Local\LoopBladeTest-{uuid.uuid4()}"
     first = single_instance(name=name)
     assert first is not None
     assert single_instance(name=name) is None
@@ -59,7 +59,7 @@ def test_second_instance_is_refused_by_mutex() -> None:
 def test_a_reserved_port_does_not_stop_the_bot_on_windows(monkeypatch) -> None:
     # 2026-11-30: Hyper-V had reserved 52655-52754, the bind of 52671 failed and the bot said another one ran.
     monkeypatch.setattr(process, "_hold_port", lambda port: pytest.fail("no port on Windows"))
-    held = single_instance(name=rf"Local\IdleSlayerBotTest-{uuid.uuid4()}")
+    held = single_instance(name=rf"Local\LoopBladeTest-{uuid.uuid4()}")
     assert held is not None
     held.close()
 

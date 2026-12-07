@@ -110,7 +110,7 @@ def test_a_newer_release_is_offered_in_the_sidebar(window, monkeypatch, qtbot) -
 
     assert main.update_button.text() == "Version 99.0.0 is available"
     qtbot.mouseClick(main.update_button, Qt.MouseButton.LeftButton)
-    assert opened == ["https://github.com/Prommerbua/idle-slayer-bot/releases"]
+    assert opened == ["https://github.com/Prommerbua/loop-blade/releases"]
 
 
 def test_no_update_is_offered_when_there_is_none(window, qtbot) -> None:
@@ -153,7 +153,7 @@ def test_the_help_page_explains_the_setup_and_links_the_project(window, monkeypa
     assert "1280×720" in main.help.setup.text()
     assert "Ultra Ascend" in main.help.safety.text()
     qtbot.mouseClick(main.help.links["Report a problem"], Qt.MouseButton.LeftButton)
-    assert opened == ["https://github.com/Prommerbua/idle-slayer-bot/issues/new/choose"]
+    assert opened == ["https://github.com/Prommerbua/loop-blade/issues/new/choose"]
 
 
 def test_the_window_follows_the_system_s_light_or_dark_mode(window, monkeypatch) -> None:
@@ -186,15 +186,3 @@ def test_compact_mode_swaps_windows_and_back(window, fake_bot, qtbot) -> None:
 
     assert main.isVisible() and not main.compact.isVisible()
     main.control.stop_and_wait()
-
-
-def test_the_rail_names_every_page_in_spanish(window, monkeypatch) -> None:
-    from idle_runner.ui.i18n import set_language
-    set_language("es")
-    try:
-        main = window()
-    finally:
-        set_language("en")
-
-    assert [button.toolTip() for button in main.nav_buttons.values()] == [
-        "Panel", "Configuración", "Orden del árbol", "Actividad", "Ayuda"]

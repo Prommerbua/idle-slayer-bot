@@ -1,14 +1,14 @@
-"""Draw every Idle Slayer Bot image from one source (run it again after changing any of them):
+"""Draw every Loop Blade image from one source (run it again after changing any of them):
 
     uv run python packaging/make_icons.py
 
 The mark is packaging/mark.svg, the Loop Blade (2026-12-05): a sword through a looping arrow, the slayer that keeps
-going on its own, in the window's Catppuccin Mocha colours. The wordmark is "Idle Slayer Bot" with "Bot" in mauve, set
+going on its own, in the window's Catppuccin Mocha colours. The wordmark is "Loop Blade" with "Blade" in mauve, set
 in Bahnschrift (Windows' own; another bold sans where it's missing). Written:
 - idle_runner/ui/assets/: icon.png (the window's icon), icon.ico (the Windows exe's, drawn at each size) and
   logo.png (the mark with the wordmark);
-- docs/images/: banner.png (the README's, English) and es/banner.png, social-preview.png (the page's share image
-  and GitHub's social preview) and es/social-preview.png, favicon-32.png and icon-192.png (the page's icons).
+- docs/images/: banner.png (the README's), social-preview.png (GitHub's social preview and the website's card),
+  favicon-32.png and icon-192.png.
 """
 import struct
 import sys
@@ -64,22 +64,22 @@ def font(px: float, weight: QFont.Weight = QFont.Weight.Bold) -> QFont:
 
 
 def wordmark(p: QPainter, x: float, baseline: float, px: float) -> float:
-    """ "Idle Slayer Bot" with "Bot" in mauve, from `x` on `baseline`; returns its width."""
+    """ "Loop Blade" with "Blade" in mauve, from `x` on `baseline`; returns its width."""
     f = font(px)
     p.setFont(f)
     metrics = QFontMetricsF(f)
-    first = "Idle Slayer "
+    first = "Loop "
     p.setPen(QColor(MOCHA.text))
     p.drawText(QRectF(x, baseline - metrics.ascent(), 4000, metrics.height()), first)
     p.setPen(QColor(MOCHA.accent))
-    p.drawText(QRectF(x + metrics.horizontalAdvance(first), baseline - metrics.ascent(), 4000, metrics.height()), "Bot")
-    return metrics.horizontalAdvance(first + "Bot")
+    p.drawText(QRectF(x + metrics.horizontalAdvance(first), baseline - metrics.ascent(), 4000, metrics.height()), "Blade")
+    return metrics.horizontalAdvance(first + "Blade")
 
 
 def logo() -> QImage:
     """The mark at 64 px with the wordmark beside it, on the window's background."""
     px = 30
-    width = 64 + 16 + QFontMetricsF(font(px)).horizontalAdvance("Idle Slayer Bot") + 8
+    width = 64 + 16 + QFontMetricsF(font(px)).horizontalAdvance("Loop Blade") + 8
     img = image(round(width), 64, MOCHA.bg)
     p = painter(img)
     draw_mark(p, 0, 0, 64)
@@ -117,7 +117,7 @@ def banner(width: int, height: int, tagline: str, mark_size: int, title_px: int,
     gap_title, gap_chips = tag_px * 0.6, tag_px * 1.4
     block_h = title.ascent() + title.descent() + gap_title + tag.height() + gap_chips + chip_h
     gap = mark_size / 6
-    block_w = mark_size + gap + max(title.horizontalAdvance("Idle Slayer Bot"), tag.horizontalAdvance(tagline))
+    block_w = mark_size + gap + max(title.horizontalAdvance("Loop Blade"), tag.horizontalAdvance(tagline))
     sky = height - ground
     x0, y0 = (width - block_w) / 2, (sky - block_h) / 2
     draw_mark(p, x0, (sky - mark_size) / 2, mark_size)
@@ -160,17 +160,15 @@ def write_ico(path: Path, images: list[QImage]) -> None:
 def main() -> None:
     app = QGuiApplication.instance() or QGuiApplication(sys.argv[:1])  # fonts need one  # noqa: F841
     ASSETS.mkdir(parents=True, exist_ok=True)
-    (IMAGES / "es").mkdir(parents=True, exist_ok=True)
+    IMAGES.mkdir(parents=True, exist_ok=True)
     save(mark(256), ASSETS / "icon.png")
     write_ico(ASSETS / "icon.ico", [mark(s) for s in (16, 24, 32, 48, 64, 128, 256)])
     save(logo(), ASSETS / "logo.png")
     save(mark(32), IMAGES / "favicon-32.png")
     save(mark(192), IMAGES / "icon-192.png")
-    english, spanish = "Plays Idle Slayer for you, by reading the screen.", "Juega Idle Slayer por ti, mirando la pantalla."
-    save(banner(1280, 320, english, 192, 64, 26), IMAGES / "banner.png")
-    save(banner(1280, 320, spanish, 192, 64, 26), IMAGES / "es" / "banner.png")
-    save(banner(1280, 640, english, 256, 80, 30), IMAGES / "social-preview.png")
-    save(banner(1280, 640, spanish, 256, 80, 30), IMAGES / "es" / "social-preview.png")
+    tagline = "Plays Idle Slayer for you, by reading the screen."
+    save(banner(1280, 320, tagline, 192, 64, 26), IMAGES / "banner.png")
+    save(banner(1280, 640, tagline, 256, 80, 30), IMAGES / "social-preview.png")
 
 
 if __name__ == "__main__":

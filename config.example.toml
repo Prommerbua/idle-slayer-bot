@@ -1,4 +1,4 @@
-# Idle Slayer Bot settings. Copy to config.toml and edit (the window does it for you).
+# Loop Blade settings. Copy to config.toml and edit (the window does it for you).
 # Every key is optional: a missing key uses the default shown here.
 
 [game]
@@ -34,7 +34,6 @@ auto_buy_tree = false                    # buy Ascension Tree nodes (spends SP) 
 keep_jumping_in_menus = false            # experiment: keep jumping during auto upgrade and the ascension
                                          # bonus check (as the AutoIt bot did); pause only to ascend.
                                          # Unlike the AutoIt bot it still waits for Random Boxes first
-language = "auto"                        # the window's language: "auto" (the system's), "en" or "es"
 
 [tree]
 # Nodes the bot buys, in this order. Omitted = the recommended order (the wiki's, all 161 nodes: see

@@ -1,5 +1,5 @@
 @echo off
-rem Starts Idle Slayer Bot with its window. Double-click this file, or run it from a terminal.
+rem Starts Loop Blade with its window. Double-click this file, or run it from a terminal.
 rem It runs from this folder, so config.toml, state.json and logs\ are the ones next to it.
 cd /d "%~dp0"
 

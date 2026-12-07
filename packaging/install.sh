@@ -1,25 +1,27 @@
 #!/usr/bin/env bash
-# Installs Idle Slayer Bot for the current user and adds it to the application menu.
-# Run it from the extracted IdleSlayerBot folder. Installing again upgrades the program and keeps config.toml,
-# state.json and logs/. An Idle Runner install (the name before v3.0.0) is moved over the first time.
+# Installs Loop Blade for the current user and adds it to the application menu.
+# Run it from the extracted LoopBlade folder. Installing again upgrades the program and keeps config.toml,
+# state.json and logs/. An install under an earlier name (Idle Slayer Bot before v4.0.0, Idle Runner before v3.0.0)
+# is moved over the first time.
 set -euo pipefail
 
 src="$(dirname "$(readlink -f "$0")")"
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
-dest="$data/idle-slayer-bot"
-desktop="$data/applications/idle-slayer-bot.desktop"
-old="$data/idle-runner"
-old_desktop="$data/applications/idle-runner.desktop"
+dest="$data/loop-blade"
+desktop="$data/applications/loop-blade.desktop"
 kept=(config.toml state.json logs)  # the user's, never replaced by an upgrade
 
-if [ -d "$old" ] && [ ! -e "$dest" ]; then
-    mkdir -p "$dest"
-    for name in "${kept[@]}"; do
-        if [ -e "$old/$name" ]; then mv "$old/$name" "$dest/"; fi
-    done
-    rm -rf "$old" "$old_desktop"
-    echo "Moved your settings and logs over from $old"
-fi
+for previous in idle-slayer-bot idle-runner; do  # the newest earlier name first
+    old="$data/$previous"
+    if [ -d "$old" ] && [ ! -e "$dest" ]; then
+        mkdir -p "$dest"
+        for name in "${kept[@]}"; do
+            if [ -e "$old/$name" ]; then mv "$old/$name" "$dest/"; fi
+        done
+        rm -rf "$old" "$data/applications/$previous.desktop"
+        echo "Moved your settings and logs over from $old"
+    fi
+done
 
 if [ "$src" != "$dest" ]; then
     mkdir -p "$dest"
@@ -36,9 +38,9 @@ mkdir -p "$(dirname "$desktop")"
 cat > "$desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
-Name=Idle Slayer Bot
+Name=Loop Blade
 Comment=Idle Slayer bot
-Exec="$dest/IdleSlayerBot"
+Exec="$dest/LoopBlade"
 Icon=$dest/_internal/idle_runner/ui/assets/icon.png
 Terminal=false
 Categories=Game;

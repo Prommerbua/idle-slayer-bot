@@ -1,1 +1,1 @@
-"""The Idle Slayer Bot window."""
+"""The Loop Blade window."""

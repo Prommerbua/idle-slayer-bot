@@ -12,7 +12,6 @@ from idle_runner.activity import AscensionEstimate
 from idle_runner.control import BotControl, Status
 from idle_runner.ui.activity import FILTERS
 from idle_runner.ui.feed import Feed
-from idle_runner.ui.i18n import t
 from idle_runner.ui.qt.feed_view import FeedView
 from idle_runner.ui.qt.icons import icon
 from idle_runner.ui.qt.minions_card import MinionsCard
@@ -65,13 +64,13 @@ class DashboardPage(Page):
         self.running = False
 
         # --- status: what the bot does, the game light, Buy now and Start/Stop ---
-        self.state_label = QLabel(t("Stopped"))
+        self.state_label = QLabel("Stopped")
         self.state_label.setObjectName("title")
         self.detail_label = QLabel()
         self.detail_label.setObjectName("muted")
         self.detail_label.setWordWrap(True)
         self.game_light = QLabel("●")
-        self.game_label = QLabel(t("Looking for Idle Slayer…"))
+        self.game_label = QLabel("Looking for Idle Slayer…")
         self.game_label.setObjectName("muted")
         chip = card("gamechip")
         chip_layout = QHBoxLayout(chip)
@@ -79,20 +78,20 @@ class DashboardPage(Page):
         chip_layout.setSpacing(6)
         chip_layout.addWidget(self.game_light)
         chip_layout.addWidget(self.game_label)
-        self.buy_button = QPushButton(t("Buy now"))  # a shop visit at the bot's next check
+        self.buy_button = QPushButton("Buy now")  # a shop visit at the bot's next check
         self.buy_button.clicked.connect(self.buy_now)
-        self.start_button = QPushButton(t("Start"))
+        self.start_button = QPushButton("Start")
         self.start_button.setObjectName("start")
         self.start_button.setMinimumWidth(130)
         self.start_button.clicked.connect(self.start_or_stop)
 
         self.restart_bar = card("banner")
-        self.restart_button = QPushButton(t("Restart"))
+        self.restart_button = QPushButton("Restart")
         self.restart_button.setObjectName("primary")
         self.restart_button.clicked.connect(self.restart)
         restart = QHBoxLayout(self.restart_bar)
         restart.setContentsMargins(14, 6, 6, 6)
-        warning = QLabel(t("Settings changed. Restart the bot to use them."))
+        warning = QLabel("Settings changed. Restart the bot to use them.")
         restart.addWidget(warning, 1)
         restart.addWidget(self.restart_button)
         self.restart_bar.hide()
@@ -104,7 +103,7 @@ class DashboardPage(Page):
         self.progress.setRange(0, PROGRESS_STEPS)
         self.progress.setTextVisible(False)
         self.progress.hide()
-        self.ascend_button = QPushButton(t("Ascend now"))
+        self.ascend_button = QPushButton("Ascend now")
         self.ascend_button.setObjectName("accent")
         self.ascend_button.clicked.connect(self.ascend_now)
 
@@ -141,7 +140,7 @@ class DashboardPage(Page):
             tile = card("tile")
             value = QLabel("–")
             value.setObjectName("stat")
-            label = QLabel(t(name))
+            label = QLabel(name)
             label.setObjectName("muted")
             tile_layout = QVBoxLayout(tile)
             tile_layout.setContentsMargins(14, 10, 14, 10)
@@ -156,7 +155,7 @@ class DashboardPage(Page):
         self.minor_labels: dict[str, QLabel] = {}
         for name in STATS[TILES:]:
             value = QLabel("0")
-            label = QLabel(t(name))
+            label = QLabel(name)
             pair = QHBoxLayout()
             pair.setSpacing(5)
             pair.addWidget(label)
@@ -170,12 +169,12 @@ class DashboardPage(Page):
         self.filters.setExclusive(True)
         self.filter_buttons: dict[str, QPushButton] = {}
         header = QHBoxLayout()
-        heading = QLabel(t("Activity"))
+        heading = QLabel("Activity")
         heading.setObjectName("heading")
         header.addWidget(heading)
         header.addSpacing(8)
         for name in FILTERS:
-            chip_button = QPushButton(t(name))
+            chip_button = QPushButton(name)
             chip_button.setObjectName("chip")
             chip_button.setCheckable(True)
             chip_button.setChecked(name == next(iter(FILTERS)))
@@ -186,12 +185,12 @@ class DashboardPage(Page):
         self.filters.buttonToggled.connect(lambda *_: self.draw_feed())
         self.latest = FeedView()
         self.note = QLineEdit()
-        self.note.setPlaceholderText(t("What happened (optional)"))
+        self.note.setPlaceholderText("What happened (optional)")
         self.note.returnPressed.connect(self.mark_problem)
-        self.mark_button = QPushButton(t("Mark problem"))
+        self.mark_button = QPushButton("Mark problem")
         self.mark_button.clicked.connect(self.mark_problem)
         note = QHBoxLayout()
-        asked = QLabel(t("Something went wrong?"))
+        asked = QLabel("Something went wrong?")
         asked.setObjectName("muted")
         note.addWidget(asked)
         note.addWidget(self.note, 1)
@@ -235,28 +234,28 @@ class DashboardPage(Page):
     def buy_now(self) -> None:
         """Ask the running bot to visit the shop at its next slow check, as its timer would."""
         if self.control.buy_now():
-            self.feed.add("state", t("The bot buys at its next check, in a few seconds."))
+            self.feed.add("state", "The bot buys at its next check, in a few seconds.")
         else:
-            self.feed.add("state", t("Start the bot first: it buys while it runs."))
+            self.feed.add("state", "Start the bot first: it buys while it runs.")
         self.changed()
 
     def ascend_now(self) -> None:
         """Ask first (an ascension can't be undone), then have the running bot ascend at its next slow check."""
         if not self.control.status().running:
-            self.feed.add("state", t("Start the bot first: it ascends while it runs."))
-        elif self.confirm(t("Ascend now? This resets your run and can't be undone. The bot never Ultra Ascends.")):
+            self.feed.add("state", "Start the bot first: it ascends while it runs.")
+        elif self.confirm("Ascend now? This resets your run and can't be undone. The bot never Ultra Ascends."):
             if self.control.ascend_now():
-                self.feed.add("ascend", t("The bot ascends at its next check, in a few seconds."))
+                self.feed.add("ascend", "The bot ascends at its next check, in a few seconds.")
             else:  # it stopped meanwhile
-                self.feed.add("state", t("Start the bot first: it ascends while it runs."))
+                self.feed.add("state", "Start the bot first: it ascends while it runs.")
         self.changed()
 
     def mark_problem(self) -> None:
         """Keep the black box's last minutes with the user's note (logs/marks/)."""
-        text = self.note.text().strip() or t("(no description)")
+        text = self.note.text().strip() or "(no description)"
         folder = self.control.mark_problem(text)
         self.note.clear()
-        self.feed.add("state", t("Marked: {text} (saved in {folder})", text=text, folder=folder))
+        self.feed.add("state", "Marked: {text} (saved in {folder})".format(text=text, folder=folder))
         self.changed()
 
     # --- showing ---
@@ -266,7 +265,7 @@ class DashboardPage(Page):
         self.detail_label.setText(detail)
         if status.running != self.running or self.drawn == -1:
             self.running = status.running
-            self.start_button.setText(t("Stop") if status.running else t("Start"))
+            self.start_button.setText("Stop" if status.running else "Start")
             restyle(self.start_button, "stop" if status.running else "start")
             self.retheme_buttons()
         self.restart_bar.setHidden(not status.settings_changed)
@@ -290,7 +289,7 @@ class DashboardPage(Page):
             self.draw_feed()
 
     def show_estimate(self, estimate: AscensionEstimate | None) -> None:
-        self.estimate_label.setText(estimate_text(estimate) or t("Ascension: no reading yet"))
+        self.estimate_label.setText(estimate_text(estimate) or "Ascension: no reading yet")
         shade = "" if estimate else "muted"
         if self.estimate_label.objectName() != shade:
             restyle(self.estimate_label, shade)
@@ -305,7 +304,7 @@ class DashboardPage(Page):
         chosen = next((name for name, button in self.filter_buttons.items() if button.isChecked()), None)
         kinds = FILTERS.get(chosen) if chosen else None
         lines = [line for line in self.feed.lines if line[1] != "raw" and (kinds is None or line[1] in kinds)]
-        self.latest.show_lines(lines[-LATEST:], t("Nothing yet."), follow=True)
+        self.latest.show_lines(lines[-LATEST:], "Nothing yet.", follow=True)
 
     def retheme_buttons(self) -> None:
         p = palette()

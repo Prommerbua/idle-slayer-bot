@@ -4,7 +4,6 @@ import webbrowser
 from PySide6.QtWidgets import QFrame, QLabel, QPushButton, QVBoxLayout
 
 from idle_runner import DONATE_URL, REPO
-from idle_runner.ui.i18n import t
 from idle_runner.ui.qt.page import Page
 
 SETUP = """Before you start, in Idle Slayer:
@@ -32,12 +31,12 @@ class HelpPage(Page):
     def __init__(self) -> None:
         super().__init__()
         layout = QVBoxLayout(self)
-        self.setup = self.panel(layout, t("Set up the game"), t(SETUP))
-        self.safety = self.panel(layout, t("Safety"), t(SAFETY))
-        links, links_layout = self.card(layout, t("Links"))
+        self.setup = self.panel(layout, "Set up the game", SETUP)
+        self.safety = self.panel(layout, "Safety", SAFETY)
+        links, links_layout = self.card(layout, "Links")
         self.links: dict[str, QPushButton] = {}  # by their English text
         for text, url in link_list():
-            button = QPushButton(t(text))
+            button = QPushButton(text)
             button.setObjectName("link")
             button.clicked.connect(lambda _=False, u=url: webbrowser.open(u))
             links_layout.addWidget(button)
@@ -71,5 +70,5 @@ def link_list() -> list[tuple[str, str]]:
              ("Report a problem", f"https://github.com/{REPO}/issues/new/choose"),
              ("All versions", f"https://github.com/{REPO}/releases")]
     if DONATE_URL:
-        links.append(("Support Idle Slayer Bot", DONATE_URL))
+        links.append(("Support Loop Blade", DONATE_URL))
     return links

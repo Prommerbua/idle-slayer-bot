@@ -9,7 +9,6 @@ from PySide6.QtWidgets import (QAbstractItemView, QHBoxLayout, QHeaderView, QLab
                                QTreeWidgetItem, QVBoxLayout)
 
 from idle_runner.control import NODES, RECOMMENDED_ORDER, BotControl, Status
-from idle_runner.ui.i18n import node_name, t
 from idle_runner.ui.qt.page import Page
 from idle_runner.ui.tree_order import exclude, include, move
 
@@ -29,7 +28,7 @@ class NodeList(QTreeWidget):
         self.columns = tuple(columns)
         self.on_drop = on_drop
         self.setColumnCount(len(columns))
-        self.setHeaderLabels([t(c) for c in columns])
+        self.setHeaderLabels([c for c in columns])
         self.setRootIsDecorated(False)
         header = self.header()
         header.setStretchLastSection(False)
@@ -88,10 +87,10 @@ class TreePage(Page):
 
         self.search = QLineEdit()
         self.search.textChanged.connect(self.render)
-        reset = QPushButton(t("Reset to recommended"))
+        reset = QPushButton("Reset to recommended")
         reset.clicked.connect(self.reset)
         bar = QHBoxLayout()
-        bar.addWidget(QLabel(t("Search")))
+        bar.addWidget(QLabel("Search"))
         bar.addWidget(self.search, 1)
         bar.addWidget(reset)
 
@@ -99,20 +98,20 @@ class TreePage(Page):
         self.rest_view = NodeList(REST_COLUMNS)
         self.rest_view.itemDoubleClicked.connect(lambda *_: self.add())
         buttons = QHBoxLayout()
-        for text, action in (("↑", lambda: self.nudge(-1)), ("↓", lambda: self.nudge(+1)), (t("Remove"), self.remove)):
+        for text, action in (("↑", lambda: self.nudge(-1)), ("↓", lambda: self.nudge(+1)), ("Remove", self.remove)):
             button = QPushButton(text)
             button.clicked.connect(action)
             buttons.addWidget(button)
         buttons.addStretch(1)
-        add = QPushButton(t("Add"))
+        add = QPushButton("Add")
         add.clicked.connect(self.add)
 
         layout = QVBoxLayout(self)
         layout.addLayout(bar)
-        layout.addWidget(QLabel(t("Bought by the bot, in this order")))
+        layout.addWidget(QLabel("Bought by the bot, in this order"))
         layout.addWidget(self.order_view, 2)
         layout.addLayout(buttons)
-        layout.addWidget(QLabel(t("Not bought by the bot")))
+        layout.addWidget(QLabel("Not bought by the bot"))
         layout.addWidget(self.rest_view, 1)
         layout.addWidget(add, 0, Qt.AlignmentFlag.AlignLeft)
         self.render()
@@ -121,10 +120,10 @@ class TreePage(Page):
         """Redraw both lists for the current order, bought set and search text."""
         wanted = self.search.text().strip().lower()
         self.order_view.show_rows([
-            (name, (str(place), node_name(name), f"{NODES[name].cost:,}", t("bought this run") if name in self.bought
+            (name, (str(place), name, f"{NODES[name].cost:,}", "bought this run" if name in self.bought
                     else ""))
             for place, name in enumerate(self.order, 1) if matches(name, wanted)])
-        self.rest_view.show_rows([(name, (node_name(name), f"{node.cost:,}")) for name, node in NODES.items()
+        self.rest_view.show_rows([(name, (name, f"{node.cost:,}")) for name, node in NODES.items()
                                   if name not in self.order and matches(name, wanted)])
 
     def refresh(self, status: Status) -> None:
@@ -142,8 +141,8 @@ class TreePage(Page):
             return
         self.order = order
         self.render()
-        question = t("{file} changed outside this window. Replace those changes with the settings shown here?\n\n"
-                     "(No: close the window and open it again to see them.)", file=self.control.config_path.name)
+        question = ("{file} changed outside this window. Replace those changes with the settings shown here?\n\n"
+                     "(No: close the window and open it again to see them.)").format(file=self.control.config_path.name)
         result = self.control.save_settings(replace(self.control.settings, tree_order=order),
                                             lambda: self.confirm(question))
         if result != "kept":
@@ -178,4 +177,4 @@ class TreePage(Page):
 
 def matches(name: str, wanted: str) -> bool:
     """The search box finds a node by its English name or by the name shown."""
-    return wanted in name.lower() or wanted in node_name(name).lower()
+    return wanted in name.lower() or wanted in name.lower()

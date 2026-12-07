@@ -1,4 +1,4 @@
-"""Process plumbing: starting Idle Slayer Bot's own sub-commands (the bot, the black box) as child processes,
+"""Process plumbing: starting Loop Blade's own sub-commands (the bot, the black box) as child processes,
 stopping them without POSIX signals (Windows has no SIGINT for a child), and one bot at a time."""
 import _thread
 import socket
@@ -7,7 +7,7 @@ import threading
 from collections.abc import Callable
 from typing import IO
 
-INSTANCE_NAME = r"Local\IdleSlayerBot"  # Windows: mutex held by the running bot
+INSTANCE_NAME = r"Local\LoopBlade"  # Windows: mutex held by the running bot
 INSTANCE_PORT = 52671  # elsewhere: held on 127.0.0.1 by the running bot
 ERROR_ALREADY_EXISTS = 183
 

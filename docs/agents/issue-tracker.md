@@ -12,7 +12,7 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: `gh issue close <number> --comment "..."`
 
-The repo is `Prommerbua/idle-slayer-bot` (`origin`). This clone also has an `upstream` remote (santiguti, read-only), so pass `--repo Prommerbua/idle-slayer-bot` to every `gh issue` / `gh label` call rather than relying on `gh` to infer it. Never file issues on upstream.
+The repo is `Prommerbua/loop-blade` (`origin`). This clone also has an `upstream` remote (santiguti, read-only), so pass `--repo Prommerbua/loop-blade` to every `gh issue` / `gh label` call rather than relying on `gh` to infer it. Never file issues on upstream.
 
 ## Pull requests as a triage surface
 

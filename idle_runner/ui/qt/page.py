@@ -5,7 +5,7 @@ from idle_runner.control import Status
 
 
 class Page(QWidget):
-    """One page of the main window, listed in its sidebar under `name` (English, shown through i18n.t)."""
+    """One page of the main window, listed in its sidebar under `name` ."""
 
     name = ""
 

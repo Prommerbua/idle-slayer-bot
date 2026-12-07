@@ -5,6 +5,19 @@ needs something from you or drops something (a config that no longer loads, a pl
 adds something new (a feature, a setting, a minigame the bot plays differently), and a **patch** version (2.6.1) only
 fixes what was already there. From v2.6.0 on, every version below has a git tag with its name.
 
+## v4.0.0 (2026-12-07)
+
+**Idle Slayer Bot is now Loop Blade**, named after its logo. Same bot, in its own repository:
+[Prommerbua/loop-blade](https://github.com/Prommerbua/loop-blade) (GitHub forwards the old address).
+
+### What you need to do
+- **Windows:** the program is now `LoopBlade.exe`, in a `LoopBlade` folder. Unzip it, then copy `config.toml` and `state.json` from your old `IdleSlayerBot` folder into the new one before its first start; then you can delete the old folder. Without them it starts with the default settings.
+- **Linux:** run the new `./install.sh`. It moves your settings, state and logs from `~/.local/share/idle-slayer-bot` (or `idle-runner`) to `~/.local/share/loop-blade` and replaces the menu entry. From source, the command is now `loop-blade` (`idle-slayer-bot` and `idle-runner` still work).
+
+### Removed
+- **The Spanish window.** The window is in English only, and the Language setting is gone (a `language` line left in `config.toml` is ignored). The bot still plays the game in English or Spanish.
+- **The old download page** in `docs/`. Downloads are on the [releases page](https://github.com/Prommerbua/loop-blade/releases/latest).
+
 ## v3.1.0 (2026-12-07)
 
 ### New

@@ -9,7 +9,6 @@ from PySide6.QtGui import QColor, QImage, QPixmap
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from idle_runner.activity import MinionMission
-from idle_runner.ui.i18n import t
 from idle_runner.ui.qt.icons import icon
 from idle_runner.ui.status import mission_text
 from idle_runner.ui.theme import palette
@@ -86,10 +85,10 @@ class MinionsCard(QFrame):
         self.shown: tuple = ()  # the missions the rows show
         self.portraits: dict[int, tuple[float, QPixmap]] = {}  # by cost: (file time, pixmap)
         self.rows: list[MinionRow] = []
-        heading = QLabel(t("Minions"))
+        heading = QLabel("Minions")
         heading.setObjectName("heading")
-        self.empty = QLabel(t("No minion on a mission. The bot looks at the Minions tab when it starts and "
-                              "whenever a mission ends."))
+        self.empty = QLabel("No minion on a mission. The bot looks at the Minions tab when it starts and "
+                              "whenever a mission ends.")
         self.empty.setObjectName("muted")
         self.empty.setWordWrap(True)
         self.list = QVBoxLayout()
