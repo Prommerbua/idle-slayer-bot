@@ -5,13 +5,30 @@ needs something from you or drops something (a config that no longer loads, a pl
 adds something new (a feature, a setting, a minigame the bot plays differently), and a **patch** version (2.6.1) only
 fixes what was already there. From v2.6.0 on, every version below has a git tag with its name.
 
-## Unreleased
+## v3.1.0 (2026-12-07)
+
+### New
+- **Keeps jumping behind other windows (Windows).** While you use another window, the bot keeps jumping, boosting and shooting, like the old AutoIt bot: the keys go straight to the game window. Nothing else happens until you click the game again: no buying, no clicks, and the mouse stays yours. Home still pauses everything. Turn it off with **Keep jumping behind other windows** on the Settings page.
+- **Ascend now.** A button next to the ascension estimate on the Dashboard. It asks first, then the bot ascends at its next check, even with automatic ascending off. It never Ultra Ascends.
+- **Minions on the Dashboard.** A Minions card lists every minion on a mission, soonest back first, with its portrait, the time left and when it's back. Minions you sent by hand, or that were away when the bot started, are listed too: on each visit to the Minions tab the bot reads the time left on every mission from the screen and tells each minion by its portrait, in any language. The portrait is cut from your game window and kept next to `state.json` (in `minions/`); the bot ships none of the game's pictures. A time it can't read shows as a problem, with the frame kept in the black box.
+- **Compact mode.** A small window to keep beside the game, optionally on top of it, with Start/Stop, the ascension estimate, four of this run's numbers and the latest lines. The button at the bottom of the page rail opens it; **Full window** goes back.
+- **Black screen (Windows 10 2004 and later).** Every monitor goes black while the game and the bot keep running underneath, for when switching the monitors off makes Windows lose them. Turn it on with the moon button in the page rail, or End while the game is in front; End or Esc turns it off from anywhere. The black windows let the mouse through and are left out of the bot's view of the screen, so the bot sees the game as before. Monitors with a backlight still glow a little.
+- **Light and dark.** The window follows your system's light or dark mode (Catppuccin Latte and Mocha), also when it changes while the window is open.
 
 ### Changed
-- **A new window, built with Qt (PySide6).** It has every page and button of the old one (Dashboard with this run's numbers, Latest, Buy now, Restart and Mark problem; Settings; Tree order; Activity with Statistics and Open logs folder; Help; the update notice and the support button) in the same colours. `idle-slayer-bot`, `python -m idle_runner` and `IdleSlayerBot.exe` open it; the `gui --qt` flag is gone, and the old tkinter window is removed. Linux from the release archive: if the window doesn't open, install `libxcb-cursor0` (Fedora: `xcb-util-cursor`).
+- **A new window, built with Qt (PySide6).** It has every page and button of the old one (Dashboard with this run's numbers, Latest, Buy now, Restart and Mark problem; Settings; Tree order; Activity with Statistics and Open logs folder; Help; the update notice and the support button) in a new layout: a rail of page icons, an ascension progress bar, number tiles (the Problems tile turns red), filters on the Dashboard's activity feed, and a section index with search on the Settings page. `idle-slayer-bot`, `python -m idle_runner` and `IdleSlayerBot.exe` open it; the `gui --qt` flag is gone, and the old tkinter window is removed. Linux from the release archive: if the window doesn't open, install `libxcb-cursor0` (Fedora: `xcb-util-cursor`).
+- **Equipment waits while upgrades are out of reach, so coins add up for them.** A visit to the shop that buys no upgrade now skips equipment too, so the coins add up for the next upgrade. Equipment is still bought on every visit that buys an upgrade, on the first visit after a start or an ascension, and on every fifth visit in a row without an upgrade (the new setting **Without an upgrade, buy equipment every**; 1 brings back equipment on every visit).
 - **Start saves a setting you just changed first.** A change still waiting to be saved is written before the bot starts, so the bot always runs with what the Settings page shows; if it can't be saved, the Settings page says why and the bot waits.
 
+- **A restart remembers the minions' missions.** When each mission ends is kept in `state.json`, so after a restart the bot still looks at the minions as each one comes back, instead of once an hour.
+- **A new logo.** The Loop Blade, a sword through a looping arrow, in the window's Catppuccin colours, replaces the pixel-art sword and cog: the window and exe icons, the README banner and the project page's images. Its source is `packaging/mark.svg`.
+- **Links point to this project.** Report a problem, the project page, the update check and the new **Buy me a coffee** button lead to Prommerbua/idle-slayer-bot and buymeacoffee.com/prommerbua.
+
 ### Fixed
+- **Portals without Portal Dominum.** When the game opens the portal to a zone of its own choosing (there is no destination list before Portal Dominum), the bot takes that portal and logs "Portal opened by the game", instead of reporting "Portal destination not found" and keeping a frame of it each time.
+- **A minion back from its mission waited hours to be claimed.** When a visit to the Minions tab couldn't open the panel (a Chest Hunt was on screen), it ended without a word and the bot took the finished missions as claimed: it only looked again when the next mission ended, two hours later. Such a visit now shows as a problem, keeps the missions, and the bot looks again a minute later.
+- **Bonus Stage 2: the goblins were jumped over after a Second Wind.** The bot shoots the reward's Soul Goblins with the bow once it sees "Section Completed Flawlessly!". A section that isn't flawless, like every one after a Second Wind, shows a shorter "Section Completed!" that the bot didn't know, so it kept hopping over most of them (none of 15 sections after a Second Wind was shot). It now knows both.
+- **Tree order cut node names short.** The name column now gets the room.
 - **Mark problem kept the recording but never said so.** Its "Marked: …" line never reached the feed (the note was passed twice to the translation); it shows now.
 
 ## v3.0.0 (2026-11-29)

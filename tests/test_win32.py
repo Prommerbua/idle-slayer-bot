@@ -110,3 +110,37 @@ def test_the_window_under_the_pointer(calls) -> None:
 
     backend.user32._returns["GetAncestor"] = 0x9999  # e.g. a notification over the game
     assert not backend.pointer_over_game()
+
+
+def test_posted_keys_go_to_the_game_window(calls) -> None:
+    """ControlSend's way: WM_KEYDOWN / WM_KEYUP in the game's message queue, which needs no focus."""
+    backend = Win32Backend("Idle Slayer")
+    backend.post_key("Up", True)
+    backend.post_key("Up", False)
+    backend.post_key("r", True)
+
+    posts = [args for name, args in calls if name == "PostMessageW"]
+    assert posts
+    assert posts[0] == (HWND, 0x0100, 0x26, 1 | 0x48 << 16 | 1 << 24)
+    assert posts[1] == (HWND, 0x0101, 0x26, 1 | 0x48 << 16 | 1 << 24 | 1 << 30 | 1 << 31)
+    assert posts[2] == (HWND, 0x0100, 0x52, 1 | 0x48 << 16)
+    assert not sent_inputs(calls)
+
+
+def test_a_posted_press_first_gives_the_game_keyboard_focus_without_raising_it(calls) -> None:
+    """AutoIt's ControlFocus before each ControlSend: Unity ignores keys while it thinks it has no focus (live,
+    2026-12-05). SetFocus inside the game's own thread, borrowed through AttachThreadInput; the window in front
+    stays in front."""
+    backend = Win32Backend("Idle Slayer")
+    backend.user32._returns["GetWindowThreadProcessId"] = 77
+    calls.clear()
+    backend.post_key("Up", True)
+    backend.post_key("Up", False)
+
+    names = [name for name, _ in calls if name != "MapVirtualKeyW"]
+    assert names == ["GetWindowThreadProcessId", "AttachThreadInput", "SetFocus", "AttachThreadInput",
+                     "PostMessageW", "PostMessageW"]
+    attach, detach = [args for name, args in calls if name == "AttachThreadInput"]
+    assert attach[1:] == (77, True) and detach[1:] == (77, False) and attach[0] == detach[0]
+    assert ("SetFocus", (HWND,)) in calls
+    assert "SetForegroundWindow" not in [name for name, _ in calls]

@@ -14,8 +14,11 @@ from idle_runner.log import event, log
 class Repeater:
     """Taps `keys` every `interval_ms` on a daemon thread. Starts paused: call resume()."""
 
-    def __init__(self, game: Game, keys: tuple[str, ...], interval_ms: float, name: str) -> None:
+    def __init__(self, game: Game, keys: tuple[str, ...], interval_ms: float, name: str,
+                 background: bool = False) -> None:
         self.game = game
+        # True: keep tapping while the game isn't focused (Game.tap_anywhere), as the AutoIt bot's jumper did
+        self.background = background
         self.keys = keys
         self.interval_ms = interval_ms
         self.name = name
@@ -61,9 +64,12 @@ class Repeater:
                     if self._stop.is_set() or not self._running.is_set():
                         continue
                     for key in self.keys:
-                        self.game.tap(key)
+                        if self.background:
+                            self.game.tap_anywhere(key)
+                        else:
+                            self.game.tap(key)
             except GameUnavailable:
-                self.game.sleep(500)  # the game isn't focused: stay quiet
+                self.game.sleep(500)  # the game isn't focused (or the bot is paused): stay quiet
             except Exception:
                 log.exception("repeater %s failed; retrying in 1 s", self.name)
                 event("repeater_error", name=self.name)

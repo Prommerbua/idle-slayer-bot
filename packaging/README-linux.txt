@@ -1,5 +1,5 @@
 Idle Slayer Bot - an Idle Slayer bot for Windows and Linux
-https://github.com/santiguti/idle-slayer-bot
+https://github.com/Prommerbua/idle-slayer-bot
 
 HOW TO START
 1. Extract the archive anywhere (a normal folder like Downloads is fine):

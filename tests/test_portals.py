@@ -29,3 +29,12 @@ def test_take_portal_gives_up_when_the_destination_is_missing(game, fake, event_
 
     assert (600, 600) in fake.clicks()
     assert "Portal destination not found" in event_names()
+
+
+def test_take_portal_is_done_when_the_game_opens_the_portal_itself(game, fake, event_names) -> None:
+    fake.paint(1160, 150, 0xFFFFFF)  # the countdown starts at once: there's no destination list (no Portal Dominum)
+    take_portal(game, 7)
+
+    assert fake.clicks() == [(1180, 150)]
+    assert "Portal opened by the game" in event_names()
+    assert "Portal destination not found" not in event_names()

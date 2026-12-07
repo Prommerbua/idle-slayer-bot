@@ -241,9 +241,12 @@ class Game:
             self.extra_hold_ms = before
 
     # --- input (refused while the game isn't focused or the bot is paused) ---
-    def _require_focus(self) -> None:
+    def _require_unpaused(self) -> None:
         if self.pause.paused or self._pauses_at_mark not in (None, self.pause.count):
             raise GameUnavailable(PAUSED_REASON)
+
+    def _require_focus(self) -> None:
+        self._require_unpaused()
         if not self.backend.is_active():
             raise GameUnavailable("the game window is not focused")
 
@@ -339,6 +342,23 @@ class Game:
         self.backend.key(key, True)
         self.sleep(5)
         self.backend.key(key, False)
+        self.sleep(5)
+
+    def tap_anywhere(self, key: str) -> None:
+        """The jumper's tap: like tap() while the game is focused; otherwise posted to the game's window, like the
+        AutoIt bot's ControlSend, so jumping, boosting and shooting go on behind other windows. Only a key: the
+        mouse is never touched without focus. Refused while paused, and where the backend can't post (X11)."""
+        self._require_unpaused()
+        if self.backend.is_active():
+            self.tap(key)
+            return
+        post = getattr(self.backend, "post_key", None)
+        if post is None:
+            raise GameUnavailable("the game window is not focused")
+        inputs.debug("post %s", key)
+        post(key, True)
+        self.sleep(5)
+        post(key, False)
         self.sleep(5)
 
     def hold(self, press_ms: float, post_ms: float = 0, key: str = "Up") -> None:

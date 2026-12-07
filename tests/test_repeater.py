@@ -63,3 +63,39 @@ def test_repeater_logs_errors_and_keeps_running(fake, game, event_names) -> None
 
     assert "repeater_error" in event_names()
     assert "Up" in fake.taps()
+
+
+def test_in_the_background_it_posts_keys_to_the_unfocused_game(fake, game) -> None:
+    """Like the AutoIt bot's ControlSend: jumping, boosting and shooting go on while another window is in front."""
+    fake.realtime = True
+    fake.active = False
+    repeater = Repeater(game, ("Up", "Right"), interval_ms=10, name="jumper", background=True)
+    repeater.resume()
+    time.sleep(0.1)
+    repeater.stop()
+
+    assert fake.taps() == []
+    assert fake.posts()[:2] == ["Up", "Right"]
+    assert not [a for a in fake.actions if a[0] in ("move", "click", "button")]  # never the mouse
+
+
+def test_in_the_background_it_still_uses_real_input_while_focused(fake, game) -> None:
+    fake.realtime = True
+    repeater = Repeater(game, ("Up",), interval_ms=10, name="jumper", background=True)
+    repeater.resume()
+    time.sleep(0.1)
+    repeater.stop()
+
+    assert fake.taps() and fake.posts() == []
+
+
+def test_in_the_background_it_stays_quiet_while_the_bot_is_paused(fake, game) -> None:
+    fake.realtime = True
+    fake.active = False
+    game.pause.toggle()  # Home
+    repeater = Repeater(game, ("Up",), interval_ms=10, name="jumper", background=True)
+    repeater.resume()
+    time.sleep(0.1)
+    repeater.stop()
+
+    assert fake.posts() == [] and fake.taps() == []

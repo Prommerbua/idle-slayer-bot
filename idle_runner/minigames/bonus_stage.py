@@ -80,6 +80,16 @@ SYNC_MS = 15_000
 REWARD_BAND = (350, 72, 941, 110)   # AutoIt: client (342, 41)-(933, 79)
 REWARD_ENDS = ((0, 139), (448, 592))  # columns of the band: "Section C", "awlessly!"
 REWARD_WHITE_MIN = 1200
+# A section that wasn't flawless (each one after a Second Wind, 2026-12-05) gets a shorter "Section Completed!" in
+# the band's middle (client x 452-823), so the ends above stay dark (320 and 495) and no goblin was shot: 0 of 15
+# sections after a Second Wind, 61 of 64 without. Its ends, "Section" (band columns 110-245) and "eted!"
+# (386-481): 1,273-1,440 and 1,172-1,175 white pixels in its 308 frames; in the 8,186 black-box and saved frames
+# with no banner, at most 457 and 883 (the run's coin count). "Bonus Stage Completed!" (the stage's end, 57 frames)
+# has both too but starts further left: the short banner leaves columns 0-99 dark.
+SHORT_ENDS = ((110, 246), (386, 482))
+SHORT_WHITE_MIN = 1000
+SHORT_MARGIN = 100  # band columns left of "Section"
+SHORT_MARGIN_MAX = 50  # white pixels there
 REWARD_GONE_MS = 500
 SHOOT_MS = 50
 REWARD_MAX_MS = 30_000
@@ -150,9 +160,13 @@ class Camera:
 
 
 def reward_shown(game: Game) -> bool:
-    """The section's "Section Completed Flawlessly!" banner is up: its orbs are in (see REWARD_BAND)."""
+    """The section's "Section Completed Flawlessly!" or "Section Completed!" banner is up: its orbs are in (see
+    REWARD_BAND and SHORT_ENDS)."""
     white = (game.grab(*REWARD_BAND) == 255).all(axis=2)
-    return any(int(white[:, left:right].sum()) >= REWARD_WHITE_MIN for left, right in REWARD_ENDS)
+    if any(int(white[:, left:right].sum()) >= REWARD_WHITE_MIN for left, right in REWARD_ENDS):
+        return True
+    return (int(white[:, :SHORT_MARGIN].sum()) <= SHORT_MARGIN_MAX
+            and any(int(white[:, left:right].sum()) >= SHORT_WHITE_MIN for left, right in SHORT_ENDS))
 
 
 class Banner:

@@ -114,8 +114,8 @@ SPANISH: dict[str, str] = {
 At the first Start of each day the bot reads these settings (then presses Cancel) and lists any wrong
 one under Problems. Settings, "Check game settings now" reads them again.
 
-The bot only plays while the game window is in front. Click another window to pause it, click the game to
-resume. On Windows, Home pauses and resumes it from any window.""": """Antes de empezar, en Idle Slayer:
+The bot only plays while the game window is in front. Click another window to pause it (on Windows it keeps
+jumping there, see Settings), click the game to resume. On Windows, Home pauses and resumes it from any window.""": """Antes de empezar, en Idle Slayer:
 •  En ventana, 1280×720, en español o en inglés.
 •  Teclas: salto = flecha arriba, impulso = flecha derecha.
 •  En Ajustes: "Desactivar el cursor personalizado" activado; "Confirmar diálogo al activar el portal" y
@@ -125,8 +125,9 @@ resume. On Windows, Home pauses and resumes it from any window.""": """Antes de 
 En el primer inicio de cada día el bot lee estos ajustes (y después pulsa Cancelar) y muestra en Problemas
 los que estén mal. En Configuración, "Revisar los ajustes del juego ahora" los lee otra vez.
 
-El bot solo juega mientras la ventana del juego está al frente. Haz clic en otra ventana para pausarlo y en el
-juego para seguir. En Windows, Inicio lo pausa y lo reanuda desde cualquier ventana.""",
+El bot solo juega mientras la ventana del juego está al frente. Haz clic en otra ventana para pausarlo (en
+Windows sigue saltando, ver Configuración) y en el juego para seguir. En Windows, Inicio lo pausa y lo reanuda
+desde cualquier ventana.""",
     """What the bot will never do:
 •  Read or change the game's memory, files or network. It only looks at the window and presses keys.
 •  Spend jewels. It presses Buy in the tree only when the game shows enough Slayer Points.
@@ -145,6 +146,31 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "Buy now": "Comprar ahora",
     "The bot buys at its next check, in a few seconds.": "El bot compra en su próximo chequeo, en unos segundos.",
     "Start the bot first: it buys while it runs.": "Primero inicia el bot: compra mientras está en marcha.",
+    "Ascend now": "Ascender ahora",
+    "Ascend now? This resets your run and can't be undone. The bot never Ultra Ascends.":
+        "¿Ascender ahora? Esto reinicia tu partida y no se puede deshacer. El bot nunca usa Ultra Ascender.",
+    "The bot ascends at its next check, in a few seconds.": "El bot asciende en su próximo chequeo, en unos segundos.",
+    "Start the bot first: it ascends while it runs.": "Primero inicia el bot: asciende mientras está en marcha.",
+    "Ascension: no reading yet": "Ascensión: todavía sin lecturas",
+    "What happened (optional)": "Qué pasó (opcional)",
+    "Search settings": "Buscar en la configuración",
+    "No setting matches.": "Ningún ajuste coincide.",
+    "Black screen": "Pantalla negra",
+    "Black screen (End or Esc turns it off)": "Pantalla negra (Fin o Esc la apaga)",
+    "The game and the bot keep running.\nPress End or Esc to turn the screens back on.":
+        "El juego y el bot siguen funcionando.\nPulsa Fin o Esc para volver a encender las pantallas.",
+    "Black screen needs Windows 10 version 2004 or later.":
+        "La pantalla negra necesita Windows 10 versión 2004 o posterior.",
+    "Compact mode": "Modo compacto",
+    "Buy me a coffee": "Invítame un café",
+    "Keep on top": "Mantener encima",
+    "Full window": "Ventana completa",
+    "Home pauses": "Inicio pausa",
+    "Back": "De vuelta",
+    "claimed at the next visit": "se reclama en la próxima visita",
+    "back at {time}": "vuelve a las {time}",
+    "No minion on a mission. The bot looks at the Minions tab when it starts and whenever a mission ends.":
+        "Ningún súbdito en una misión. El bot mira la pestaña de súbditos al arrancar y cada vez que termina una misión.",
     "{problem}. These are the defaults; changing a setting saves them over {file}.":
         "{problem}. Estos son los valores por defecto; al cambiar uno se guardan sobre {file}.",
     "“{label}” must be a number, not {value}": "“{label}” tiene que ser un número, no {value}",
@@ -161,6 +187,7 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "ascend_bonus_sample_minutes must be >= 0": "ascend_bonus_sample_minutes no puede ser negativo",
     "auto_ascend_percent must be >= 0": "auto_ascend_percent no puede ser negativo",
     "post_ascend_first_buy_seconds must be >= 0": "post_ascend_first_buy_seconds no puede ser negativo",
+    "equipment_every_visits must be 1-100": "equipment_every_visits tiene que estar entre 1 y 100",
     "color_tolerance must be 0-255": "color_tolerance tiene que estar entre 0 y 255",
     "log_level must be DEBUG, INFO or WARNING": "log_level tiene que ser DEBUG, INFO o WARNING",
     "blackbox_fps must be 0-30": "blackbox_fps tiene que estar entre 0 y 30",
@@ -177,6 +204,14 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "Advanced": "Avanzado",
     "minutes": "minutos",
     "seconds": "segundos",
+    "visits": "visitas",
+    "Without an upgrade, buy equipment every": "Sin mejora, comprar equipamiento cada",
+    "While no upgrade is affordable the bot saves coins for one and buys equipment only on every this many "
+    "visits. It always buys equipment when it buys an upgrade, and on the first visit after a start or an "
+    "ascension. 1 buys equipment on every visit.":
+        "Mientras no le alcanza para ninguna mejora, el bot ahorra monedas para una y solo compra equipamiento "
+        "cada tantas visitas. Siempre compra equipamiento cuando compra una mejora, y en la primera visita "
+        "después de iniciar o de ascender. Con 1 compra equipamiento en cada visita.",
     "Language": "Idioma",
     "The window's language. It changes the next time you open Idle Slayer Bot.":
         "El idioma de esta ventana. Cambia la próxima vez que abras Idle Slayer Bot.",
@@ -210,6 +245,20 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "Check the bonus every": "Revisar el bonus cada",
     "Reads the Ascend button and logs the bonus. 0 never checks it, so ascending at a bonus is off too.":
         "Lee el botón Ascender y registra el bonus. Con 0 nunca lo revisa, así que tampoco asciende por bonus.",
+    "Keep jumping behind other windows": "Seguir saltando detrás de otras ventanas",
+    "Jumps, boosts and shoots while you use another window, like the old AutoIt bot. Nothing else happens until "
+    "you click the game again: no buying, no clicks, the mouse stays yours. Home still pauses everything. "
+    "Windows only.":
+        "Salta, acelera y dispara mientras usas otra ventana, como el antiguo bot de AutoIt. No hace nada más "
+        "hasta que vuelvas a hacer clic en el juego: no compra, no hace clics y el ratón sigue siendo tuyo. "
+        "Inicio sigue pausándolo todo. Solo en Windows.",
+    "Keep jumping in the shop and bonus check": "Seguir saltando en la tienda y al revisar el bonus",
+    "Experiment: keeps jumping, boosting and shooting while the bot buys upgrades and checks the bonus, as the "
+    "old AutoIt bot did. It still stops right before ascending, and still waits for Random Boxes before opening "
+    "a panel.":
+        "Experimento: sigue saltando, acelerando y disparando mientras el bot compra mejoras y revisa el bonus, "
+        "como hacía el antiguo bot de AutoIt. Igual se detiene justo antes de ascender, y sigue esperando a que "
+        "pasen las Cajas Aleatorias antes de abrir un panel.",
     "Buy Ascension Tree nodes": "Comprar nodos del Árbol de Ascensión",
     "At start and after every ascension, in the order of the Tree order page.":
         "Al iniciar y después de cada ascensión, en el orden de la página Orden del árbol.",
@@ -339,6 +388,8 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "layout not found": "no se encontró dónde quedó el árbol",
     "cost not read": "no se leyó el costo",
     "cost not readable": "costo ilegible",
+    "minion not recognised": "súbdito no reconocido",
+    "time left not readable": "tiempo restante ilegible",
     "no effect": "sin efecto",
     "shop not open": "la tienda no se abrió",
     "no Settings button": "no apareció el botón Ajustes",
@@ -371,6 +422,7 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "Chesthunt saver not found": "No se encontró el Guardián de la Cacería de Cofres",
     "Life saver skipped: saver not found": "Guardián salteado: no se encontró",
     "Portal destination not found": "No se encontró el destino del portal",
+    "Portal opened by the game": "El juego abrió el portal",
     "Ascending Heights timed out after 4 minutes": "Ascending Heights se cortó a los 4 minutos",
     "Ascend bonus not shown": "No se mostró el bonus de ascensión",
     "Ascend bonus unreadable": "No se pudo leer el bonus de ascensión",
@@ -382,6 +434,7 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "Minions tab not shown": "No se mostró la pestaña de Súbditos",
     "Minions buttons unknown": "Súbditos: botones desconocidos",
     "Minion not claimed": "No se reclamó el súbdito",
+    "Minion mission not read": "No se pudo leer la misión del súbdito",
     "Minions daily bonus click had no effect": "El clic en el Bonus Diario de los súbditos no tuvo efecto",
     "Game setting wrong": "Ajuste del juego incorrecto",
     "Game setting not found": "Ajuste del juego no encontrado",

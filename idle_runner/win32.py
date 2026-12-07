@@ -24,6 +24,7 @@ HANDLE = ctypes.c_void_p  # HWND, HDC, HBITMAP: pointer-sized; the default int r
 INPUT_MOUSE, INPUT_KEYBOARD = 0, 1
 MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_WHEEL = 0x0002, 0x0004, 0x0800
 KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP = 0x0001, 0x0002
+WM_KEYDOWN, WM_KEYUP = 0x0100, 0x0101
 WHEEL_DELTA = 120
 SRCCOPY = 0x00CC0020
 # Every key the bot presses (game.HELD_KEYS): virtual-key code, and whether it is an extended key (arrows).
@@ -93,6 +94,10 @@ def _load_dlls() -> tuple[Any, Any]:
             "GetAncestor": ([HANDLE, ctypes.c_uint], HANDLE),
             "SendInput": ([ctypes.c_uint, ctypes.POINTER(INPUT), ctypes.c_int], ctypes.c_uint),
             "MapVirtualKeyW": ([ctypes.c_uint, ctypes.c_uint], ctypes.c_uint),
+            "PostMessageW": ([HANDLE, ctypes.c_uint, ctypes.c_size_t, ctypes.c_ssize_t], ctypes.c_int),
+            "GetWindowThreadProcessId": ([HANDLE, ctypes.c_void_p], DWORD),
+            "AttachThreadInput": ([DWORD, DWORD, ctypes.c_int], ctypes.c_int),
+            "SetFocus": ([HANDLE], HANDLE),
         },
         gdi32: {
             "CreateCompatibleDC": ([HANDLE], HANDLE),
@@ -242,6 +247,34 @@ class Win32Backend:
         with self._lock:
             scan = self.user32.MapVirtualKeyW(vk, 0)  # MAPVK_VK_TO_VSC: games often read the scan code
         self._send(INPUT(type=INPUT_KEYBOARD, ki=KEYBDINPUT(wVk=vk, wScan=scan, dwFlags=flags)))
+
+    def post_key(self, name: str, down: bool) -> None:
+        """A key straight into the game window's message queue (AutoIt's ControlSend): it needs no focus, so the
+        jumper keeps going behind other windows. lParam: repeat count 1, scan code, extended flag, and for a
+        release the previous-state and transition bits."""
+        if name not in VK:
+            raise ValueError(f"unknown key {name!r}")
+        vk, extended = VK[name]
+        with self._lock:
+            if down:
+                self._focus_in_its_thread()
+            scan = self.user32.MapVirtualKeyW(vk, 0)
+            lparam = 1 | scan << 16 | (1 << 24 if extended else 0) | (0 if down else 1 << 30 | 1 << 31)
+            self.user32.PostMessageW(self._hwnd, WM_KEYDOWN if down else WM_KEYUP, vk, lparam)
+
+    def _focus_in_its_thread(self) -> None:
+        """AutoIt's ControlFocus: keyboard focus to the game window inside its own thread, which Unity needs to
+        read posted keys (without it the character stopped jumping, 2026-12-05). The foreground window stays
+        the user's: only this thread's input is attached to the game's, and only for the SetFocus call."""
+        game_thread = self.user32.GetWindowThreadProcessId(self._hwnd, None)
+        own_thread = threading.get_native_id()
+        if not game_thread or game_thread == own_thread:
+            return
+        self.user32.AttachThreadInput(own_thread, game_thread, True)
+        try:
+            self.user32.SetFocus(self._hwnd)
+        finally:
+            self.user32.AttachThreadInput(own_thread, game_thread, False)
 
     def _send(self, event: INPUT) -> None:
         with self._lock:

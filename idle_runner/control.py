@@ -15,7 +15,7 @@ A window makes one `BotControl` for its config file and drives it from its own t
 The pieces:
 - Start/stop: the bot runs as a child process (`run --stop-on-stdin-eof`). Closing its stdin stops it like
   Ctrl+C; it also stops if the window dies.
-- Commands: lines on the bot's stdin (process.stop_on_stdin_eof): "buy-now", "check-settings".
+- Commands: lines on the bot's stdin (process.stop_on_stdin_eof): "buy-now", "ascend-now", "check-settings".
 - Events: the bot's `logs/events.jsonl` (log.event), read from where it ended when this window opened, and its
   console output.
 - Status: `Status`, a snapshot. What the run is doing comes from the events, folded into `Session` by
@@ -43,7 +43,7 @@ from idle_runner.config import Settings, check_ranges, dump_settings, load_setti
 from idle_runner.game import PAUSED_REASON, open_backend
 from idle_runner.log import setup_logging
 from idle_runner.process import self_command
-from idle_runner.state import state_path, update_state
+from idle_runner.state import minion_portraits, state_path, update_state
 from idle_runner.stats import summarize
 from idle_runner.activity import EventTail, Session, apply
 from idle_runner.tree_nodes import NODES, RECOMMENDED_ORDER  # noqa: F401 (part of the interface: tree_order)
@@ -142,6 +142,11 @@ class BotControl:
         """Visit the shop at the bot's next slow check, as its timer would. False: no bot is running."""
         return self._bot.send("buy-now")
 
+    def ascend_now(self) -> bool:
+        """Ascend at the bot's next slow check, even with auto ascend off (the window asks the user first).
+        False: no bot is running."""
+        return self._bot.send("ascend-now")
+
     def check_game_settings(self) -> Literal["now", "at next start"]:
         """Check the game's own settings again (the bot does it once a day): now if the bot runs, else at the
         next start."""
@@ -198,6 +203,13 @@ class BotControl:
         """The user saw a problem: keep the black box's last minutes and log the note. Returns the folder."""
         setup_logging(self.log_dir)
         return mark(self.log_dir, text)
+
+    def minion_portrait(self, cost: int) -> Path | None:
+        """The portrait of the minion whose mission costs `cost` SP, as the bot cut it from the game window when it
+        sent that minion (the row's grey around it); None until then."""
+        folder = minion_portraits(state_path(self.config_path))
+        path = folder / f"{cost}.png" if folder else None
+        return path if path is not None and path.exists() else None
 
     def statistics(self) -> list[str]:
         """A summary of every run in the events file, one line each."""

@@ -48,6 +48,10 @@ class FakeBackend:
         """Names of pressed keys, in order."""
         return [a[1] for a in self.actions if a[0] == "key" and a[2]]
 
+    def posts(self) -> list[str]:
+        """Names of keys pressed through the window's message queue (the game unfocused), in order."""
+        return [a[1] for a in self.actions if a[0] == "post" and a[2]]
+
     # --- Backend protocol ---
     def find_window(self) -> None:
         pass
@@ -78,6 +82,9 @@ class FakeBackend:
     def key(self, name: str, down: bool) -> None:
         self._record(("key", name, down))
 
+    def post_key(self, name: str, down: bool) -> None:
+        self._record(("post", name, down))
+
     def now_ms(self) -> float:
         self.t += self.tick_ms
         return self.t
@@ -102,13 +109,18 @@ class FakeJumper:
 
     def __init__(self) -> None:
         self.pauses = 0
+        self.holding = 0  # pauses in effect right now: > 0 while a routine has the jumper paused
         self.running = False
         self.stopped = False
 
     @contextmanager
     def paused(self) -> Iterator[None]:
         self.pauses += 1
-        yield
+        self.holding += 1
+        try:
+            yield
+        finally:
+            self.holding -= 1
 
     def resume(self) -> None:
         self.running = True

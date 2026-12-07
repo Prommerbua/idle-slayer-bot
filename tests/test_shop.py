@@ -432,6 +432,81 @@ def test_buy_upgrade_runs_one_equipment_round_even_when_no_upgrade_is_affordable
     assert (1180, 636) in fake.clicks()  # the equipment round ran ("max" buy amount)
 
 
+def switch_tabs_on_click(fake) -> None:
+    """Clicking the Upgrades or Equipment tab shows that tab."""
+    def on_action(action: tuple) -> None:
+        if action == client_click(927, 683):
+            show_tab(fake, "upgrades")
+        elif action == client_click(850, 690):
+            show_tab(fake, "armor")
+
+    fake.on_action = on_action
+
+
+def visit_buys_equipment(shop: Shop, fake) -> bool:
+    """One timed visit's buying (the runner resets the round count first); True if it ran an equipment round."""
+    fake.actions.clear()
+    shop.loop_amount = 0
+    shop.buy_upgrade()
+    return (1180, 636) in fake.clicks()  # Equipment's "Max"
+
+
+def test_without_an_upgrade_equipment_waits_for_the_fifth_such_visit(game, fake) -> None:
+    """User's rule (2026-12-05): buying equipment on every visit never let coins add up for a dear upgrade."""
+    show_tab(fake, "upgrades")  # nothing green: no upgrade affordable
+    switch_tabs_on_click(fake)
+    shop = Shop(game)
+    shop.equipment_due = False  # not the first visit since the start or an ascension
+
+    assert [visit_buys_equipment(shop, fake) for _ in range(10)] == [False] * 4 + [True] + [False] * 4 + [True]
+
+
+def test_equipment_every_visit_when_set_to_one(game, fake) -> None:
+    show_tab(fake, "upgrades")
+    switch_tabs_on_click(fake)
+    shop = Shop(game, equipment_every_visits=1)  # the behaviour before the setting
+    shop.equipment_due = False
+
+    assert [visit_buys_equipment(shop, fake) for _ in range(3)] == [True] * 3
+
+
+def test_a_visit_that_buys_an_upgrade_starts_the_count_again(game, fake) -> None:
+    show_tab(fake, "upgrades")
+    shop = Shop(game)
+    shop.equipment_due = False
+    for _ in range(3):
+        switch_tabs_on_click(fake)
+        visit_buys_equipment(shop, fake)
+    rows = buying_removes_rows(fake, ["buy", "red"])
+    buy_tabs = fake.on_action
+
+    def buy_and_switch(action: tuple) -> None:
+        buy_tabs(action)
+        if action == client_click(850, 690):
+            show_tab(fake, "armor")
+        elif action == client_click(927, 683):
+            show_tab(fake, "upgrades")
+
+    fake.on_action = buy_and_switch
+    assert visit_buys_equipment(shop, fake)  # an upgrade bought: equipment as always
+    assert rows == [("red", 1)]
+
+    switch_tabs_on_click(fake)
+    assert [visit_buys_equipment(shop, fake) for _ in range(5)] == [False] * 4 + [True]
+
+
+def test_equipment_is_bought_on_the_first_visit_after_an_ascension(game, fake) -> None:
+    show_tab(fake, "upgrades")
+    switch_tabs_on_click(fake)
+    shop = Shop(game)
+    shop.equipment_due = False
+    visit_buys_equipment(shop, fake)
+
+    shop.equipment_due = True  # the runner sets this after an ascension: only the sword is affordable
+    assert visit_buys_equipment(shop, fake)
+    assert not visit_buys_equipment(shop, fake)
+
+
 def ignore_first_click_at(fake, x: int, y: int, then) -> None:
     """The first click at AutoIt (x, y) doesn't reach the game (seen live on 2026-10-22); `then` runs on the next."""
     seen = []

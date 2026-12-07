@@ -16,6 +16,9 @@ class Settings:
     color_tolerance: int = 0
     # [general]
     jump_interval_ms: int = 150
+    # Keep jumping, boosting and shooting while another window is in front (keys posted to the game window, as the
+    # AutoIt bot's ControlSend did; user, 2026-12-05). Everything else still waits for focus. Windows only.
+    jump_in_background: bool = True
     circle_portals: bool = False
     circle_portals_count: int = 7
     disable_rage_without_soul_bonus: bool = False
@@ -26,8 +29,14 @@ class Settings:
     auto_ascend_minutes: float = 30
     auto_ascend_percent: float = 20
     post_ascend_first_buy_seconds: int = 15
+    # A visit that buys no upgrade buys equipment only every this many such visits in a row, so coins add up
+    # for the next upgrade (user, 2026-12-05). 1 buys equipment on every visit.
+    equipment_every_visits: int = 5
     ascend_bonus_sample_minutes: float = 2.5
     auto_buy_tree: bool = False
+    # Experiment (#13, porting plan section 6): the jumper keeps going during auto upgrade and the ascension
+    # bonus check, as in the AutoIt bot, and pauses only to ascend.
+    keep_jumping_in_menus: bool = False
     language: str = "auto"  # the window's: "auto" (the system's), "en" or "es"
     # [tree]
     tree_order: tuple[str, ...] = RECOMMENDED_ORDER
@@ -58,10 +67,10 @@ class Settings:
 # Which [section] each setting goes in, in the order of config.example.toml.
 SECTIONS: dict[str, tuple[str, ...]] = {
     "game": ("window_name", "color_tolerance"),
-    "general": ("jump_interval_ms", "circle_portals", "circle_portals_count", "disable_rage_without_soul_bonus",
-                "auto_buy_upgrades", "auto_buy_minutes", "auto_ascend", "auto_ascend_minutes",
+    "general": ("jump_interval_ms", "jump_in_background", "circle_portals", "circle_portals_count", "disable_rage_without_soul_bonus",
+                "auto_buy_upgrades", "auto_buy_minutes", "equipment_every_visits", "auto_ascend", "auto_ascend_minutes",
                 "auto_ascend_percent", "post_ascend_first_buy_seconds", "ascend_bonus_sample_minutes",
-                "auto_buy_tree", "language"),
+                "auto_buy_tree", "keep_jumping_in_menus", "language"),
     "tree": ("tree_order",),
     "minigames": ("skip_bonus_stage", "no_lockpicking", "no_reinforced_crystal_saver", "perfect_chest_hunt",
                   "extra_hold_ms"),
@@ -133,6 +142,8 @@ def check_ranges(path: Path, s: Settings) -> None:
         problems.append("ascend_bonus_sample_minutes must be >= 0")
     if s.auto_ascend_percent < 0:
         problems.append("auto_ascend_percent must be >= 0")
+    if not 1 <= s.equipment_every_visits <= 100:
+        problems.append("equipment_every_visits must be 1-100")
     if s.post_ascend_first_buy_seconds < 0:
         problems.append("post_ascend_first_buy_seconds must be >= 0")
     if not 0 <= s.color_tolerance <= 255:

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <!-- Loop Blade (2026-12-05): a sword through a looping arrow, the slayer that keeps going on its own.
+       Catppuccin Mocha: mantle tile, surface0 edge, mauve loop, peach hilt, overlay2 grip, text and subtext0 blade. -->
+  <rect x="2" y="2" width="116" height="116" rx="28" fill="#181825" stroke="#313244" stroke-width="2"/>
+  <path d="M60 24 A36 36 0 1 1 28.8 42" fill="none" stroke="#CBA6F7" stroke-width="10" stroke-linecap="round"/>
+  <path d="M34.3 32.5 L35.6 48.2 L20 39.2 Z" fill="#CBA6F7" stroke="#CBA6F7" stroke-width="2" stroke-linejoin="round"/>
+  <g transform="rotate(40 60 60)" stroke="#181825" stroke-width="3" stroke-linejoin="round">
+    <circle cx="60" cy="17" r="5" fill="#FAB387"/>
+    <rect x="56.5" y="21" width="7" height="13" rx="2" fill="#9399B2"/>
+    <rect x="43" y="33" width="34" height="7" rx="3.5" fill="#FAB387"/>
+    <path d="M54 40 H66 V86 L60 98 L54 86 Z" fill="#CDD6F4"/>
+    <path d="M60 41.5 H64.5 V85.6 L60 94.6 Z" fill="#A6ADC8" stroke="none"/>
+  </g>
+</svg>

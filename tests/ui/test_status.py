@@ -26,3 +26,17 @@ def test_the_ascension_estimate_in_spanish() -> None:
         set_language("en")
 
     assert text == "Ascensión: 6.4% ahora -> 10% en ~20 min (~15:24), +0.18%/min"
+
+
+def test_a_minion_s_time_left_and_when_it_is_back() -> None:
+    import time
+
+    from idle_runner.activity import MinionMission
+    from idle_runner.ui.status import mission_text
+    ends = 1_000_000.0
+    knight = MinionMission("White Knight", 10, ends)
+    back_at = time.strftime("%H:%M", time.localtime(ends))
+
+    assert mission_text(knight, ends - 125 * 60) == ("2h 05m", f"back at {back_at}")
+    assert mission_text(knight, ends - 30) == ("1m", f"back at {back_at}")
+    assert mission_text(knight, ends + 5) == ("Back", "claimed at the next visit")

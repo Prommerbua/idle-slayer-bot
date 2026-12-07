@@ -88,6 +88,17 @@ def test_every_minigame_start_counts() -> None:
     assert s.minigames == 5
 
 
+
+
+def test_the_missions_out_are_the_last_reported_list() -> None:
+    from idle_runner.activity import MinionMission
+    session = Session()
+    apply(session, {"event": "Minion missions", "missions": [{"minion": "White Knight", "cost": 10, "ends_ts": 100.0},
+                                                              {"minion": "Dark Wizard", "cost": 150, "ends_ts": 200.0}]})
+    assert session.missions == [MinionMission("White Knight", 10, 100.0), MinionMission("Dark Wizard", 150, 200.0)]
+
+    apply(session, {"event": "Minion missions", "missions": []})
+    assert session.missions == []
 def test_tail_reads_only_new_lines(tmp_path: Path) -> None:
     path = tmp_path / "events.jsonl"
     tail = EventTail(path)

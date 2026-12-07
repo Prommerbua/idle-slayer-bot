@@ -8,12 +8,18 @@ color_tolerance = 0
 
 [general]
 jump_interval_ms = 150                   # 0-300: "Jump Rate" of the original GUI
+jump_in_background = true                # keep jumping, boosting and shooting behind other windows
+                                         # (keys posted to the game window); nothing else runs until
+                                         # the game has focus again. Windows only
 circle_portals = false                   # take the next portal destination whenever the portal is ready
 circle_portals_count = 7                 # first destination: 1 hills, 2 hot desert, 3 jungle, 4 frozen fields,
                                          # 5 funky, 6 modern city, 7 factory, 8 valley, 9 castle
 disable_rage_without_soul_bonus = false  # don't rage at Megahordes unless Soul Bonus is active
 auto_buy_upgrades = true                 # buy upgrades and equipment every auto_buy_minutes
 auto_buy_minutes = 3                     # how often to buy, once auto_buy_upgrades is on
+equipment_every_visits = 5               # a visit that buys no upgrade buys equipment only every this many
+                                         # such visits in a row, saving coins for the next upgrade
+                                         # (1 = every visit)
 auto_ascend = true                       # ascend every auto_ascend_minutes or at auto_ascend_percent
                                          # (irreversible)
 auto_ascend_minutes = 30                 # how often to ascend, once auto_ascend is on
@@ -25,6 +31,9 @@ ascend_bonus_sample_minutes = 2.5        # read the Ascend button's "+X% CpS bon
                                          # (0 = off)
 auto_buy_tree = false                    # buy Ascension Tree nodes (spends SP) in the order of tree_order:
                                          # at start and after each ascension
+keep_jumping_in_menus = false            # experiment: keep jumping during auto upgrade and the ascension
+                                         # bonus check (as the AutoIt bot did); pause only to ascend.
+                                         # Unlike the AutoIt bot it still waits for Random Boxes first
 language = "auto"                        # the window's language: "auto" (the system's), "en" or "es"
 
 [tree]

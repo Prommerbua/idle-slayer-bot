@@ -580,6 +580,30 @@ def test_buys_as_soon_as_coins_reach_six_after_an_ascension(game, fake, jumper, 
     assert runner.buy_minutes == 0.25  # then the post-ascension ramp, from this buy
 
 
+def test_the_first_buy_after_an_ascension_by_hand_includes_equipment(game, fake, jumper, monkeypatch) -> None:
+    runner = Runner(game, replace(Settings(), auto_buy_upgrades=True), jumper)
+    runner.shop.equipment_due = False
+    due = []
+    monkeypatch.setattr(runner.shop, "auto_upgrade", lambda: due.append(runner.shop.equipment_due) or True)
+    run_ticks_reading(runner, fake, monkeypatch, [0.0, 7.5])
+
+    assert due == [True]
+
+
+def test_the_shop_gets_the_equipment_setting(game, jumper) -> None:
+    assert Runner(game, replace(Settings(), equipment_every_visits=3), jumper).shop.equipment_every_visits == 3
+
+
+def test_the_bot_ascending_makes_equipment_due(game, fake, jumper, monkeypatch) -> None:
+    runner = Runner(game, replace(Settings(), auto_ascend=True, auto_ascend_minutes=1), jumper)
+    runner.shop.equipment_due = False
+    monkeypatch.setattr(runner.shop, "auto_ascend", lambda: True)
+    fake.t += 61_000
+    runner.tick()
+
+    assert runner.shop.equipment_due
+
+
 def test_tree_is_bought_at_start_and_after_each_ascension(game, fake, jumper, monkeypatch) -> None:
     settings = replace(Settings(), auto_buy_tree=True, auto_ascend=True, auto_ascend_minutes=1)
     runner = Runner(game, settings, jumper)
@@ -756,6 +780,56 @@ def test_the_daily_bonus_brings_the_missions_back_3_hours_sooner(game, fake, jum
     assert runner.minions_back == [pytest.approx(visits[0] + (390 - 180 + 1) * 60_000)]
 
 
+def test_sent_missions_are_reported_kept_and_their_portraits_saved(game, fake, jumper, monkeypatch, events,
+                                                                   tmp_path) -> None:
+    import time
+
+    import numpy as np
+
+    from idle_runner.png import read_png
+    from idle_runner.state import load_state
+    knight = np.full((99, 100, 3), 0x45, dtype=np.uint8)
+    monkeypatch.setattr(runner_module, "send_minions", lambda g: Visit([10], False, portraits={10: knight}))
+    state = tmp_path / "state.json"
+    runner = Runner(game, Settings(), jumper, state)
+    fake.t += 6_000
+
+    runner.tick()
+
+    reported = [r for r in events() if r["event"] == "Minion missions"][-1]["missions"]
+    assert [(m["minion"], m["cost"]) for m in reported] == [("White Knight", 10)]
+    assert reported[0]["ends_ts"] == pytest.approx(time.time() + 180 * 60, abs=5)
+    assert load_state(state)["minion_missions"] == {"10": reported[0]["ends_ts"]}
+    assert (read_png(tmp_path / "minions" / "10.png") == knight).all()
+
+
+def test_a_restart_remembers_when_the_missions_end(game, fake, jumper, tmp_path) -> None:
+    import time
+
+    from idle_runner.state import update_state
+    state = tmp_path / "state.json"
+    update_state(state, minion_missions={"150": time.time() + 3600, "10": time.time() - 60})
+
+    runner = Runner(game, Settings(), jumper, state)
+
+    assert runner.missions == {150: pytest.approx(time.time() + 3600, abs=5), 10: pytest.approx(time.time() - 60,
+                                                                                                abs=5)}
+    assert sorted(runner.minions_back) == [pytest.approx(fake.t + 60_000, abs=100),  # over: looked at soon
+                                           pytest.approx(fake.t + 61 * 60_000, abs=5_000)]
+
+
+def test_the_daily_bonus_moves_the_reported_ends_too(game, fake, jumper, monkeypatch, events) -> None:
+    import time
+    monkeypatch.setattr(runner_module, "send_minions", lambda g: Visit([150], True))
+    runner = Runner(game, Settings(), jumper)
+    fake.t += 6_000
+
+    runner.tick()
+
+    reported = [r for r in events() if r["event"] == "Minion missions"][-1]["missions"]
+    assert reported[0]["ends_ts"] == pytest.approx(time.time() + (390 - 180) * 60, abs=5)
+
+
 def test_the_ascension_button_glow_starts_no_minion_routine(game, fake, jumper, monkeypatch) -> None:
     # The original's "minions are back" (99, 113) is the Ascension button's glow on this version: it glows
     # while ascending is "Recommended" and fired with no minions at all (2026-10-28 00:15:03).
@@ -800,6 +874,60 @@ def test_panels_wait_while_a_random_box_is_on_screen(game, fake, jumper, monkeyp
     runner.tick()
 
     assert sorted(opened) == ["ascend", "minions", "sample", "settings", "tree"]
+
+
+def test_missions_read_from_the_screen_are_reported(game, fake, jumper, monkeypatch, events) -> None:
+    import time
+    # The Dark Wizard was away when the bot started: the visit read 1 hour left on it.
+    monkeypatch.setattr(runner_module, "send_minions", lambda g: Visit([], False, away={150: 3_600}))
+    runner = Runner(game, Settings(), jumper)
+    fake.t += 6_000
+
+    runner.tick()
+
+    reported = [r for r in events() if r["event"] == "Minion missions"][-1]["missions"]
+    assert [(m["minion"], m["cost"]) for m in reported] == [("Dark Wizard", 150)]
+    assert reported[0]["ends_ts"] == pytest.approx(time.time() + 3_600, abs=5)
+    assert runner.minions_back == [pytest.approx(fake.t + 61 * 60_000)]  # it looks again once he's back
+
+
+def test_a_mission_the_bot_worked_out_stays_when_the_screen_agrees(game, fake, jumper, monkeypatch) -> None:
+    # The screen shows whole minutes: the White Knight sent a minute ago shows "2h 59m" (no speed-up Divinities).
+    visits = iter([Visit([10], False), Visit([], False, away={10: 179 * 60 + 5})])
+    monkeypatch.setattr(runner_module, "send_minions", lambda g: next(visits))
+    runner = Runner(game, Settings(), jumper)
+    fake.t += 6_000
+    runner.tick()
+    ends = runner.missions[10]
+    runner.minions_due = True
+    fake.t += 6_000
+
+    runner.tick()
+
+    assert runner.missions[10] == ends
+    assert len(runner.minions_back) == 1
+
+
+def test_a_mission_that_ended_is_kept_until_a_whole_visit(game, fake, jumper, monkeypatch, events) -> None:
+    # Live 2026-12-05 14:29: the Skeleton was back, a Chest Hunt kept the panel shut, and his mission was taken as
+    # claimed; the next visit was two hours off. Now the mission stays and the bot looks again a minute later.
+    import time
+    visits = iter([Visit([], False, failed=True), Visit([], False)])
+    times: list[float] = []
+    monkeypatch.setattr(runner_module, "send_minions", lambda g: times.append(fake.t) or next(visits))
+    runner = Runner(game, Settings(), jumper)
+    runner.missions = {1_000: time.time() - 120}
+    fake.t += 6_000
+    runner.tick()
+
+    assert runner.missions.keys() == {1_000}
+    assert runner.minions_back == [pytest.approx(times[0] + runner_module.MINIONS_RETRY_MS)]
+
+    fake.t += runner_module.MINIONS_RETRY_MS
+    runner.tick()
+
+    assert len(times) == 2
+    assert runner.missions == {}  # the whole list was seen: it was claimed
 
 
 def test_a_minions_visit_cut_short_by_a_box_is_made_again(game, fake, jumper, monkeypatch) -> None:
@@ -923,6 +1051,41 @@ def test_buy_now_waits_for_a_minigame(game, fake, jumper, monkeypatch) -> None:
     fake.t += 6_000
     runner.tick()
     assert calls == ["bonus stage", "buy"]
+
+
+def test_ascend_now_ascends_at_the_next_slow_check(game, fake, jumper, monkeypatch) -> None:
+    """The window's "Ascend now": one ascension at the next slow check, even with auto_ascend off."""
+    runner = Runner(game, replace(Settings(), auto_ascend=False), jumper)
+    ascents = []
+    monkeypatch.setattr(runner, "auto_ascend", lambda reached: ascents.append(reached))
+    fake.t += 6_000
+    runner.tick()
+    runner.last_slow = fake.t
+    runner.ascend_request.set()
+    fake.t += 1_000
+    runner.tick()  # only at the slow check
+    assert ascents == []
+
+    fake.t += 5_000
+    runner.tick()
+    assert ascents == [None] and not runner.ascend_request.is_set()
+
+    fake.t += 5_000
+    runner.tick()
+    assert ascents == [None]  # once
+
+
+def test_ascend_now_waits_for_a_random_box(game, fake, jumper, monkeypatch, event_names) -> None:
+    runner = Runner(game, replace(Settings(), auto_ascend=False), jumper)
+    ascents = []
+    monkeypatch.setattr(runner, "auto_ascend", lambda reached: ascents.append(reached))
+    monkeypatch.setattr(runner_module, "box_on_screen", lambda g: True)
+    runner.ascend_request.set()
+    fake.t += 6_000
+    runner.tick()
+
+    assert ascents == [] and runner.ascend_request.is_set()
+    assert "Panel postponed" in event_names()
 
 
 def test_the_home_pause_stops_input_and_is_logged_until_resumed(game, fake, jumper, event_names) -> None:
@@ -1067,3 +1230,45 @@ def test_minigame_jumps_are_held_longer_by_the_setting(game, fake, jumper, monke
     assert 120 <= held < 125 and 500 <= press_to_press < 505 and 100 <= last < 105
     held, press_to_press, last = after
     assert 100 <= held < 105 and 500 <= press_to_press < 505 and 80 <= last < 85
+
+
+# --- #13: keep jumping during auto upgrade and the ascension bonus check ---
+
+def jumper_paused_during(runner, jumper, monkeypatch) -> dict[str, bool]:
+    """Which shop step ran while the jumper was paused."""
+    seen: dict[str, bool] = {}
+
+    def record(name, result):
+        def fn(*args, **kwargs):
+            seen[name] = jumper.holding > 0
+            return result
+        return fn
+
+    monkeypatch.setattr(runner.shop, "auto_upgrade", record("auto_upgrade", True))
+    monkeypatch.setattr(runner.shop, "sample_ascend_bonus", record("ascend_bonus_sample", 12.0))
+    monkeypatch.setattr(runner.shop, "auto_ascend", record("auto_ascend", True))
+    monkeypatch.setattr(runner_module, "souls_multiplier_active", lambda g: False)
+    return seen
+
+
+def menu_settings(**changes) -> Settings:
+    return replace(Settings(), auto_buy_upgrades=True, auto_buy_minutes=0.1, auto_ascend=True,
+                   auto_ascend_minutes=600, auto_ascend_percent=10, ascend_bonus_sample_minutes=0.1, **changes)
+
+
+def test_by_default_the_jumper_pauses_for_the_shop_and_the_bonus_check(game, fake, jumper, monkeypatch) -> None:
+    runner = Runner(game, menu_settings(), jumper)
+    seen = jumper_paused_during(runner, jumper, monkeypatch)
+    fake.t += 7_000
+    runner.tick()
+
+    assert seen == {"auto_upgrade": True, "ascend_bonus_sample": True, "auto_ascend": True}
+
+
+def test_keep_jumping_in_menus_pauses_the_jumper_only_to_ascend(game, fake, jumper, monkeypatch) -> None:
+    runner = Runner(game, menu_settings(keep_jumping_in_menus=True), jumper)
+    seen = jumper_paused_during(runner, jumper, monkeypatch)
+    fake.t += 7_000
+    runner.tick()
+
+    assert seen == {"auto_upgrade": False, "ascend_bonus_sample": False, "auto_ascend": True}

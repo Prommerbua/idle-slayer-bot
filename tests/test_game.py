@@ -276,3 +276,19 @@ def test_holds_outside_longer_holds_are_unchanged(game, fake) -> None:
     assert 100 <= up1 - down1 < 105
     assert 500 <= down2 - down1 < 505
 
+
+def test_tap_anywhere_posts_to_an_unfocused_game(game, fake) -> None:
+    fake.active = False
+    game.tap_anywhere("Up")
+    assert [a for a in fake.actions if a[0] == "post"] == [("post", "Up", True), ("post", "Up", False)]
+
+    fake.active = True
+    game.tap_anywhere("Up")
+    assert fake.taps() == ["Up"]
+
+
+def test_tap_anywhere_needs_a_backend_that_can_post(game, fake) -> None:
+    fake.active = False
+    fake.post_key = None  # X11: nothing reaches an unfocused window
+    with pytest.raises(GameUnavailable, match="not focused"):
+        game.tap_anywhere("Up")

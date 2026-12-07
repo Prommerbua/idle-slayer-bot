@@ -110,7 +110,7 @@ def test_a_newer_release_is_offered_in_the_sidebar(window, monkeypatch, qtbot) -
 
     assert main.update_button.text() == "Version 99.0.0 is available"
     qtbot.mouseClick(main.update_button, Qt.MouseButton.LeftButton)
-    assert opened == ["https://github.com/santiguti/idle-slayer-bot/releases"]
+    assert opened == ["https://github.com/Prommerbua/idle-slayer-bot/releases"]
 
 
 def test_no_update_is_offered_when_there_is_none(window, qtbot) -> None:
@@ -125,14 +125,14 @@ def test_the_support_button_opens_the_donation_page(window, monkeypatch, qtbot) 
     import webbrowser
 
     import idle_runner.ui.qt.window as window_module
-    monkeypatch.setattr(window_module, "DONATE_URL", "https://ko-fi.com/example")
+    monkeypatch.setattr(window_module, "DONATE_URL", "https://buymeacoffee.com/example")
     opened = []
     monkeypatch.setattr(webbrowser, "open", opened.append)
     main = window()
 
     qtbot.mouseClick(main.support_button, Qt.MouseButton.LeftButton)
 
-    assert opened == ["https://ko-fi.com/example"]
+    assert opened == ["https://buymeacoffee.com/example"]
 
 
 def test_no_support_button_without_a_donation_page(window, monkeypatch) -> None:
@@ -153,18 +153,42 @@ def test_the_help_page_explains_the_setup_and_links_the_project(window, monkeypa
     assert "1280×720" in main.help.setup.text()
     assert "Ultra Ascend" in main.help.safety.text()
     qtbot.mouseClick(main.help.links["Report a problem"], Qt.MouseButton.LeftButton)
-    assert opened == ["https://github.com/santiguti/idle-slayer-bot/issues/new/choose"]
+    assert opened == ["https://github.com/Prommerbua/idle-slayer-bot/issues/new/choose"]
 
 
-def test_the_window_wears_the_game_s_colours(window) -> None:
-    from idle_runner.ui.theme import PALETTE
+def test_the_window_follows_the_system_s_light_or_dark_mode(window, monkeypatch) -> None:
+    import idle_runner.ui.qt.window as window_module
+    from idle_runner.ui.theme import LATTE, MOCHA, use
+    main = window()
+    assert MOCHA.bg in main.styleSheet()  # dark when the system doesn't say (offscreen)
 
-    sheet = window().styleSheet()
+    monkeypatch.setattr(window_module, "system_is_dark", lambda: False)
+    try:
+        main.apply_theme()
+        assert LATTE.bg in main.styleSheet() and MOCHA.bg not in main.styleSheet()
+    finally:
+        use(dark=True)
 
-    assert PALETTE.bg in sheet and PALETTE.ok in sheet and PALETTE.danger in sheet
+
+def test_compact_mode_swaps_windows_and_back(window, fake_bot, qtbot) -> None:
+    main = window()
+    main.show()
+
+    qtbot.mouseClick(main.compact_button, Qt.MouseButton.LeftButton)
+
+    assert main.isHidden() and main.compact.isVisible()
+    qtbot.mouseClick(main.compact.start_button, Qt.MouseButton.LeftButton)
+    assert len(fake_bot.started) == 1
+    main.poll()
+    assert main.compact.start_button.text() == "Stop"
+
+    qtbot.mouseClick(main.compact.full_button, Qt.MouseButton.LeftButton)
+
+    assert main.isVisible() and not main.compact.isVisible()
+    main.control.stop_and_wait()
 
 
-def test_the_sidebar_lists_every_page_in_spanish(window, monkeypatch) -> None:
+def test_the_rail_names_every_page_in_spanish(window, monkeypatch) -> None:
     from idle_runner.ui.i18n import set_language
     set_language("es")
     try:
@@ -172,5 +196,5 @@ def test_the_sidebar_lists_every_page_in_spanish(window, monkeypatch) -> None:
     finally:
         set_language("en")
 
-    assert [main.nav.item(i).text() for i in range(main.nav.count())] == [
+    assert [button.toolTip() for button in main.nav_buttons.values()] == [
         "Panel", "Configuración", "Orden del árbol", "Actividad", "Ayuda"]

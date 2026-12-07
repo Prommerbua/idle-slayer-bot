@@ -16,7 +16,7 @@
 
 Solo **mira la ventana del juego y pulsa teclas**, igual que lo harías tú. Nunca toca la memoria, los archivos ni las partidas guardadas del juego.
 
-**[⬇️ Descargar para Windows o Linux](https://santiguti.github.io/idle-slayer-bot/es/)** (o baja los archivos desde [Releases](../../releases))
+**[⬇️ Descargar para Windows o Linux](../../releases/latest)**
 
 > [!NOTE]
 > **Idle Runner ahora se llama Idle Slayer Bot** (v3.0.0). ¿Vienes de Idle Runner 2.x? En Windows, copia `config.toml` y `state.json` de tu carpeta `IdleRunner` vieja a la nueva carpeta `IdleSlayerBot` antes del primer inicio. En Linux, ejecuta el nuevo `./install.sh`: los mueve por ti.
@@ -38,7 +38,7 @@ Solo **mira la ventana del juego y pulsa teclas**, igual que lo harías tú. Nun
 |---|---|
 | 🏃 **Corre** | Salta y usa el impulso sin parar, al ritmo que elijas. |
 | 🎁 **Recoge** | Las cajas plateadas y naranjas, dos Misiones Diarias extra y el Bonus Diario de los súbditos cada día. Envía a tus súbditos a sus misiones. |
-| 🛒 **Compra** | Mejoras y equipamiento cada pocos minutos, y reclama las recompensas de las misiones. Justo después de ascender compra en cuanto tienes 6 monedas, y después va espaciando las compras. |
+| 🛒 **Compra** | Mejoras y equipamiento cada pocos minutos, y reclama las recompensas de las misiones. Si no le alcanza para ninguna mejora, ahorra monedas para una y solo compra equipamiento cada cinco visitas (se puede cambiar). Justo después de ascender compra en cuanto tienes 6 monedas, y después va espaciando las compras. |
 | 🌀 **Viaja** | Entra en los portales y, si quieres, recorre las zonas una tras otra. |
 | 😡 **Usa la Furia** | En las Mega Hordas, y si quieres solo con Bonus de Almas. |
 | 🎮 **Juega los minijuegos** | Cacerías de Cofres, Etapas Bonus 1, 2 y 3, Ascending Heights y la pelea contra Victor. |
@@ -61,14 +61,14 @@ En Linux necesitas la **versión de Steam de Idle Slayer para Linux**. Para Wind
 O, con Python 3.12 o más nuevo y [pipx](https://pipx.pypa.io/):
 
 ```bash
-pipx install git+https://github.com/santiguti/idle-slayer-bot
+pipx install git+https://github.com/Prommerbua/idle-slayer-bot
 idle-slayer-bot        # abre la ventana
 ```
 
 O desde un clon, en un entorno virtual:
 
 ```bash
-git clone https://github.com/santiguti/idle-slayer-bot.git
+git clone https://github.com/Prommerbua/idle-slayer-bot.git
 cd idle-slayer-bot
 python3 -m venv .venv
 .venv/bin/pip install -e .
@@ -85,7 +85,7 @@ En el primer inicio de cada día el bot abre los Ajustes del juego, lee estas op
 
 **3. Ábrelo:** `idle-slayer-bot` (o `.venv/bin/python -m idle_runner`) abre la ventana.
 
-Pulsa **Iniciar** y haz clic en el juego. El bot solo juega mientras la ventana del juego está activa: cambia a otra ventana para pausarlo y vuelve a hacer clic en el juego para seguir. La ventana muestra:
+Pulsa **Iniciar** y haz clic en el juego. El bot solo juega mientras la ventana del juego está activa: cambia a otra ventana para pausarlo y vuelve a hacer clic en el juego para seguir. En Windows sigue saltando, acelerando y disparando detrás de otras ventanas, pero nada más: no compra, no hace clics ni mueve el ratón (**Seguir saltando detrás de otras ventanas** en Configuración). La ventana muestra:
 
 - **Panel:** qué está haciendo el bot, si encontró el juego con el tamaño correcto, los números de esta partida y los últimos eventos.
 - **Configuración:** cada opción explicada con palabras simples, guardada en cuanto la cambias.
@@ -103,7 +103,7 @@ Descarga `IdleSlayerBot-…-windows-x64.zip` desde [Releases](../../releases), d
 O ejecútalo desde el código en PowerShell (Python 3.12 o más nuevo):
 
 ```powershell
-git clone https://github.com/santiguti/idle-slayer-bot.git
+git clone https://github.com/Prommerbua/idle-slayer-bot.git
 cd idle-slayer-bot
 py -m venv .venv
 .venv\Scripts\pip install -e .
@@ -242,7 +242,7 @@ Las coordenadas del código están en el marco del script original de AutoIt (la
 
 ## 💛 Apoyo
 
-Idle Slayer Bot es gratis y lo va a seguir siendo. Si te ahorra unos cuantos clics y quieres agradecerlo, puedes [invitarme un café en Ko-fi](https://ko-fi.com/santiguti). Los reportes de errores y las ideas en [Issues](../../issues) ayudan igual.
+Idle Slayer Bot es gratis y lo va a seguir siendo. Si te ahorra unos cuantos clics y quieres agradecerlo, puedes [invitarme un café](https://buymeacoffee.com/prommerbua). Los reportes de errores y las ideas en [Issues](../../issues) ayudan igual.
 
 ## 🙏 Créditos
 
